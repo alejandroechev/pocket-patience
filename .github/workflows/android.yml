@@ -4,6 +4,7 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -16,7 +17,7 @@ jobs:
       - run: npm test
   apk:
     needs: checks
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -27,6 +28,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
@@ -57,4 +60,9 @@ jobs:
       - name: Publish APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" Pocket-Patience.apk SHA256SUMS --verify-tag --title "Pocket Patience $GITHUB_REF_NAME" --notes "Download Pocket-Patience.apk on Android and open it to install. Includes offline Klondike and Pyramid, automatic saves, hints, undo, and independent card and text sizing."
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "$version"
+          fi
+          gh release create "$version" Pocket-Patience.apk SHA256SUMS --target "$GITHUB_SHA" --title "Pocket Patience $version" --notes "Download Pocket-Patience.apk on Android and open it to install. Includes offline Klondike and Pyramid, automatic saves, hints, undo, and independent card and text sizing."

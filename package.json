@@ -1,8 +1,13 @@
 {
   "name": "pocket-patience",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test", "tauri": "tauri" },
-  "devDependencies": { "@tauri-apps/cli": "2.12.6" }
+  "scripts": {
+    "test": "node --test",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.12.6"
+  }
 }
