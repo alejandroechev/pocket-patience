@@ -1,8 +1,8 @@
-# Pocket Patience
+# Solitarios
 
-[Download the signed Android APK](https://github.com/alejandroechev/pocket-patience/releases/latest/download/Pocket-Patience.apk). Open the download and, if Android asks, allow your browser or file manager to install this app.
+[Descargar el APK firmado para Android](https://github.com/alejandroechev/pocket-patience/releases/latest/download/Solitarios.apk). Si ya tienes Pocket Patience, instala la actualización sin desinstalar la versión anterior para conservar tus partidas.
 
-Play draw-one **Klondike** or **Pyramid** offline. Tap a card and then its destination or partner. **Games** switches between two independently saved deals or starts a fresh deal after confirmation. The last 40 moves can be undone, including after relaunch. **Display** adjusts card and text sizes separately; larger tables scroll sideways. Uninstalling or clearing app data removes your saves.
+Juega sin conexión a **Klondike**, **Pirámide**, **Spider** de un palo o **FreeCell**. Toca una carta y luego su destino. En **Juegos** puedes cambiar de modalidad sin perder tu partida o empezar otra. Puedes deshacer los últimos 40 movimientos, incluso después de cerrar la aplicación. En **Pantalla** puedes ajustar por separado el tamaño de las cartas y del texto.
 
 ## Development
 

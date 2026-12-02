@@ -35,3 +35,26 @@ test('top waste can pair with exposed pyramid card, without touching older waste
   const g=deal('pyramid');g.rows.fill(null);g.rows[27]=9;g.waste=[48,2];
   assert.ok(move(g,waste,row(27)));assert.deepEqual(g.waste,[48]);assert.ok(won(g));
 });
+test('one-suit Spider has eight of each rank and five ten-card deals',()=>{
+  const g=deal('spider'), cards=[...g.cols.flat(),...g.stock];
+  assert.deepEqual(g.down,[5,5,5,5,4,4,4,4,4,4]);
+  for(let n=0;n<13;n++)assert.equal(cards.filter(c=>c===n).length,8);
+  const last=g.cols[9].splice(0);assert.equal(draw(g),false);assert.equal(g.stock.length,50);g.cols[9]=last;
+  for(let n=0;n<5;n++)assert.ok(draw(g));assert.equal(draw(g),false);
+});
+test('Spider removes a king-to-ace run, reveals hidden cards and recognizes the eighth run',()=>{
+  const g=deal('spider');g.completed=7;g.cols=[[4,12,11,10,9,8,7,6,5,4,3,2],[5,1,0]];g.down=[1,1];
+  assert.equal(move(g,col(1,0),col(0)),false);
+  assert.equal(move(g,col(1,1),col(0)),true);assert.deepEqual(g.cols,[[4],[5]]);assert.deepEqual(g.down,[0,0]);assert.ok(won(g));
+});
+test('FreeCell deals face up, reserves one card per cell and builds suit foundations',()=>{
+  const g=deal('freecell');assert.equal(new Set(g.cols.flat()).size,52);assert.deepEqual(g.cols.map(p=>p.length),[7,7,7,7,6,6,6,6]);assert.deepEqual(g.down,Array(8).fill(0));
+  g.cols=[[13],[14]];const cell={zone:'cell',i:0};
+  assert.ok(move(g,col(0),cell));assert.equal(move(g,col(1),cell),false);
+  assert.ok(move(g,cell,home(1)));assert.ok(move(g,col(1),home(1)));assert.equal(move(g,home(1),cell),false);
+});
+test('FreeCell multi-card moves respect workspace and exclude the destination from spare columns',()=>{
+  const g=deal('freecell');g.cells=[[5],[6],[7],[]];g.cols=[[4,16,2],[18],[]];g.down=[0,0,0];
+  assert.equal(legal(g,col(0),col(2)),false);assert.equal(legal(g,col(0),col(1)),true);
+  g.cells[3].push(8);assert.equal(legal(g,col(0),col(1)),false);
+});

@@ -41,6 +41,16 @@ jobs:
           echo "NDK_HOME=$NDK_HOME" >> "$GITHUB_ENV"
           npm run tauri -- android init --ci --skip-targets-install
           cp -R src-tauri/icons/android/. src-tauri/gen/android/app/src/main/res/
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          path = Path("src-tauri/gen/android/app/src/main/res/values/strings.xml")
+          strings = ET.parse(path)
+          for name in ("app_name", "main_activity_title"):
+              for entry in strings.findall(f"string[@name='{name}']"):
+                  entry.text = "Solitarios"
+          strings.write(path, encoding="utf-8", xml_declaration=True)
+          PY
       - name: Build universal APK
         run: npm run tauri -- android build --apk --ci
       - name: Align, sign, and verify
@@ -54,9 +64,12 @@ jobs:
           printf %s "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/release.jks"
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/zipalign" -P 16 -f 4 src-tauri/gen/android/app/build/outputs/apk/universal/release/*-unsigned.apk "$RUNNER_TEMP/aligned.apk"
-          "$tools/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias patience --ks-pass env:APK_PASSWORD --key-pass env:APK_PASSWORD --out Pocket-Patience.apk "$RUNNER_TEMP/aligned.apk"
-          "$tools/apksigner" verify --verbose Pocket-Patience.apk
-          sha256sum Pocket-Patience.apk > SHA256SUMS
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias patience --ks-pass env:APK_PASSWORD --key-pass env:APK_PASSWORD --out Solitarios.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --verbose Solitarios.apk
+          "$tools/aapt" dump badging Solitarios.apk > "$RUNNER_TEMP/badging.txt"
+          grep -Fx "application-label:'Solitarios'" "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='app.stormlab.pocketpatience'" "$RUNNER_TEMP/badging.txt"
+          sha256sum Solitarios.apk > SHA256SUMS
       - name: Publish APK
         env:
           GH_TOKEN: ${{ github.token }}
@@ -65,4 +78,4 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             test "$GITHUB_REF_NAME" = "$version"
           fi
-          gh release create "$version" Pocket-Patience.apk SHA256SUMS --target "$GITHUB_SHA" --title "Pocket Patience $version" --notes "Download Pocket-Patience.apk on Android and open it to install. Includes offline Klondike and Pyramid, automatic saves, hints, undo, and independent card and text sizing."
+          gh release create "$version" Solitarios.apk SHA256SUMS --target "$GITHUB_SHA" --title "Solitarios $version" --notes "Descarga Solitarios.apk y ábrelo en Android para instalar o actualizar sin desinstalar. Incluye Klondike, Pirámide, Spider de un palo y FreeCell en español, con guardado automático."
