@@ -4,6 +4,8 @@
 
 Juega sin conexión a **Klondike**, **Pirámide**, **Spider** de un palo o **FreeCell**. Toca una carta y luego su destino. En **Juegos** puedes cambiar de modalidad sin perder tu partida o empezar otra. Puedes deshacer los últimos 40 movimientos, incluso después de cerrar la aplicación. En **Pantalla** puedes ajustar por separado el tamaño de las cartas y del texto.
 
+En **Pantalla**, la **Letra de las cartas** agranda el valor y el palo sin ocultar columnas, incluso en Spider. El tamaño del texto de los menús se ajusta aparte. Para agrandar las cartas completas, gira el teléfono o elige **Ampliar mesa** y desliza la mesa hacia los lados.
+
 ## Development
 
 The UI and rules are plain browser modules in `web/`. Run `npm test` for the rules suite, or `python3 -m http.server 8000 --directory web` for a browser preview. For Android, install the [Tauri v2 Android prerequisites](https://v2.tauri.app/start/prerequisites/), then run `npm ci`, `npm run tauri -- android init`, and `npm run tauri -- android dev`.

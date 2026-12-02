@@ -13,8 +13,9 @@ const key='pocket-patience-v1';
 let data;
 try { data=JSON.parse(localStorage.getItem(key)); } catch {}
 if (!data || !names[data.mode] || !data.games?.[data.mode]?.game) {
-  data={mode:'klondike',games:{klondike:{game:deal('klondike'),history:[]}},size:0,font:0};
+  data={mode:'klondike',games:{klondike:{game:deal('klondike'),history:[]}},size:0,font:0,print:1};
 }
+data.print ??= data.font;
 const session=()=>data.games[data.mode], game=()=>session().game;
 let selected=null, note='', saveOK=true;
 function persist() {
@@ -72,10 +73,11 @@ function render() {
   $('save').textContent=saveOK?'Guardado':'No se pudo guardar';$('undo').disabled=!session().history.length;
   const root=document.documentElement;
   root.style.fontSize=['100%','120%','145%'][data.font];
-  root.style.setProperty('--face',[1,1.1,1.22][data.font]);
+  board.dataset.print=data.print;
+  root.style.setProperty('--face',[1,1.38,1.6][data.print]);
   const count=g.cols?.length||7;
   root.style.setProperty('--cols',count);
-  root.style.setProperty('--card',[`clamp(43px, calc((100vw - ${count*4+10}px)/${count}), 76px)`,'76px','96px'][data.size]);
+  root.style.setProperty('--card',[`min(76px, calc((min(100vw, 740px) - ${12+count*4}px)/${count}))`,'76px','96px'][data.size]);
   board.replaceChildren(line);
   if(g.mode!=='freecell'){
     const spider=g.mode==='spider', n=spider?g.stock.length/10:g.stock.length;
@@ -112,7 +114,7 @@ function render() {
       const b=face(c,{zone:'row',i},exposed(g,i));b.style.gridRow=String(r+1);b.style.gridColumnStart=String(7-r+offset*2);pyr.append(b);
     });
   }
-  $('message').textContent=note || (won(g)?'¡Partida completada! Toca Juegos para empezar otra.':{klondike:'Toca una carta y luego su destino. No hace falta arrastrar.',pyramid:'Busca parejas que sumen 13. Toca un rey para retirarlo solo.',spider:'Forma escaleras del rey al as. Desliza la mesa para ver todas las columnas.',freecell:'Usa las cuatro celdas de la izquierda para guardar cartas y las bases de la derecha para reunir los palos.'}[g.mode]);
+  $('message').textContent=note || (won(g)?'¡Partida completada! Toca Juegos para empezar otra.':{klondike:'Toca una carta y luego su destino. No hace falta arrastrar.',pyramid:'Busca parejas que sumen 13. Toca un rey para retirarlo solo.',spider:'Forma escaleras del rey al as. Gira el teléfono para ver las cartas más grandes.',freecell:'Usa las cuatro celdas de la izquierda para guardar cartas y las bases de la derecha para reunir los palos.'}[g.mode]);
 }
 function dialog(title) {
   const content=$('content');content.replaceChildren(el('h2','',title));
@@ -142,8 +144,8 @@ function victory(){
 }
 function sizes() {
   const c=dialog('Ajustes de pantalla');
-  c.append(el('p','','Los cambios se guardan automáticamente. Si no ves todas las columnas, desliza la mesa hacia un lado.'));
-  for(const [k,title,choices] of [['size','Tamaño de las cartas',['Automático','Grande','Muy grande']],['font','Tamaño del texto',['Normal','Grande','Muy grande']]]){
+  c.append(el('p','','La letra grande resalta el valor y el palo sin ensanchar las cartas. Para verlas más grandes, gira el teléfono o amplía la mesa.'));
+  for(const [k,title,choices] of [['print','Letra de las cartas',['Normal','Grande','Muy grande']],['font','Texto de los menús',['Normal','Grande','Muy grande']],['size','Ampliar mesa',['Ver todas las columnas','Grande · deslizar','Muy grande · deslizar']]]){
     const l=el('label','',title),s=el('select');
     choices.forEach((v,i)=>{const o=el('option','',v);o.value=String(i);s.append(o);});
     s.value=String(data[k]);s.onchange=()=>{data[k]=Number(s.value);persist();render();};l.append(s);c.append(l);
