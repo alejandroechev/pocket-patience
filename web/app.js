@@ -49,6 +49,11 @@ function tap(loc) {
 function el(tag,cls,text) {
   const e=document.createElement(tag); if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;
 }
+function gameIcon(mode) {
+  const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg'), use=document.createElementNS(ns,'use');
+  svg.setAttribute('class','game-icon');svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('viewBox','0 0 24 24');use.setAttribute('href',`./juegos.svg#${mode}`);svg.append(use);return svg;
+}
 function button(text,desc,fn,cls) {
   const b=el('button',cls,text);b.setAttribute('aria-label',desc);b.onclick=fn;return b;
 }
@@ -69,7 +74,7 @@ function slot(text,desc,loc) {
 }
 function render() {
   const g=game(), board=$('board'),line=el('div','line');
-  $('title').textContent=names[g.mode];$('undo').disabled=!session().history.length;
+  $('title').replaceChildren(gameIcon(g.mode),names[g.mode]);$('undo').disabled=!session().history.length;
   const root=document.documentElement;
   root.style.fontSize=['100%','120%','145%'][data.font];
   board.dataset.print=data.print;
@@ -137,10 +142,12 @@ function switchTo(mode,fresh=false) {
   document.querySelector('.scroll').scrollLeft=0;
 }
 function library() {
-  const box=dialog('Tus juegos');
+  const box=dialog('Otros Juegos');
   box.append(el('p','',saveOK?'Cambia de juego sin perder tu partida.':'No se pudo guardar la partida en este dispositivo.'));
   for(const [mode,name] of Object.entries(names)){
+    if(mode===data.mode)continue;
     const s=data.games[mode],b=button(name,`${s?'Continuar':'Jugar a'} ${name}`,()=>switchTo(mode),'choice');
+    b.prepend(gameIcon(mode));
     b.append(el('small','',s?`${won(s.game)?'Completada':'Continuar'} · ${movesText(s.game.moves)}`:mode==='spider'?'Empezar · un palo':'Empezar partida'));box.append(b);
   }
 }
