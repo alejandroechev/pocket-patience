@@ -2286,7 +2286,7 @@ dependencies = [
 
 [[package]]
 name = "pocket-patience"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "tauri",
  "tauri-build",

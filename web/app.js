@@ -63,7 +63,9 @@ function face(c,loc,enabled=true) {
   return decorate(b,loc);
 }
 function slot(text,desc,loc) {
-  const b=button(text,desc,()=>tap(loc),'slot');return decorate(b,loc);
+  const b=button(text,desc,()=>tap(loc),'slot');
+  if(loc.zone==='home') b.classList.add('foundation',red(loc.i*13)?'red':'black');
+  return decorate(b,loc);
 }
 function render() {
   const g=game(), board=$('board'),line=el('div','line');
