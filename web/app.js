@@ -1,4 +1,4 @@
-import {deal,draw,move,legal,cardsAt,exposed,won,options,rank,suit,suits,suitNames,ranks,red,label} from './game.js';
+import {deal,draw,move,cardsAt,exposed,won,rank,suit,suits,suitNames,ranks,red,label} from './game.js';
 
 const $ = id => document.getElementById(id);
 const names = {klondike:'Klondike',pyramid:'Pirámide',spider:'Spider',freecell:'FreeCell'};
@@ -13,7 +13,7 @@ const key='pocket-patience-v1';
 let data;
 try { data=JSON.parse(localStorage.getItem(key)); } catch {}
 if (!data || !names[data.mode] || !data.games?.[data.mode]?.game) {
-  data={mode:'klondike',games:{klondike:{game:deal('klondike'),history:[]}},size:0,font:0,print:1};
+  data={mode:'klondike',games:{klondike:{game:deal('klondike'),history:[]}},size:0,font:1,print:2};
 }
 data.print ??= data.font;
 const session=()=>data.games[data.mode], game=()=>session().game;
@@ -40,10 +40,10 @@ function tap(loc) {
   if(selected && same(selected,loc)){selected=null;note='';return render();}
   if(selected && commit(s=>move(s,selected,loc))) return;
   const hand=cardsAt(g,loc);
-  if(!hand.length || (g.mode==='freecell' && loc.zone==='home')){note='No puedes mover esa carta. Elige otra o toca Pista.';return render();}
+  if(!hand.length || (g.mode==='freecell' && loc.zone==='home')){note='No puedes mover esa carta.';return render();}
   if(g.mode==='pyramid' && rank(hand[0])===13) return commit(s=>move(s,loc,{zone:'discard'}));
   selected=loc;
-  note=`Selección: ${label(hand[0])}. ${g.mode==='pyramid'?'Toca su pareja.':'Toca un destino resaltado.'}`;
+  note=`Selección: ${label(hand[0])}.`;
   render();
 }
 function el(tag,cls,text) {
@@ -52,32 +52,41 @@ function el(tag,cls,text) {
 function button(text,desc,fn,cls) {
   const b=el('button',cls,text);b.setAttribute('aria-label',desc);b.onclick=fn;return b;
 }
-function decorate(b,loc,top=true) {
+function decorate(b,loc) {
   if(same(selected,loc)){b.classList.add('selected');b.setAttribute('aria-pressed','true');}
-  else if(top && selected && legal(game(),selected,loc)) b.classList.add('target');
   return b;
 }
-function face(c,loc,enabled=true,top=true) {
+function face(c,loc,enabled=true) {
   const b=button('',label(c),()=>tap(loc),'card'+(red(c)?' red':''));
   b.append(el('span','',ranks[rank(c)-1]),el('span','',suits[suit(c)]),el('span','pip',suits[suit(c)]));
   b.disabled=!enabled;if(!enabled)b.classList.add('covered');
-  return decorate(b,loc,top&&enabled);
+  return decorate(b,loc);
 }
 function slot(text,desc,loc) {
   const b=button(text,desc,()=>tap(loc),'slot');return decorate(b,loc);
 }
 function render() {
   const g=game(), board=$('board'),line=el('div','line');
-  const progress=g.mode==='pyramid'?`${g.rows.filter(c=>c===null).length}/28 retiradas`:g.mode==='spider'?`${g.completed}/8 escaleras`:`${g.home.flat().length}/52 en las bases`;
-  $('title').textContent=names[g.mode];$('score').textContent=`${movesText(g.moves)} · ${progress}`;
-  $('save').textContent=saveOK?'Guardado':'No se pudo guardar';$('undo').disabled=!session().history.length;
+  $('title').textContent=names[g.mode];$('undo').disabled=!session().history.length;
   const root=document.documentElement;
   root.style.fontSize=['100%','120%','145%'][data.font];
   board.dataset.print=data.print;
   root.style.setProperty('--face',[1,1.38,1.6][data.print]);
-  const count=g.cols?.length||7;
+  const count=g.mode==='spider'?5:g.cols?.length||7;
   root.style.setProperty('--cols',count);
-  root.style.setProperty('--card',[`min(76px, calc((min(100vw, 740px) - ${12+count*4}px)/${count}))`,'76px','96px'][data.size]);
+  board.dataset.mode=g.mode;
+  const width=[`min(96px, calc((100cqw - ${12+count*4}px)/${count}))`,'76px','96px'][data.size];
+  // Budget the tallest pile in each visual row, not the sum of all ten piles.
+  let units=1.44, fixed=24;
+  if(g.cols){
+    if(g.mode==='spider'){units=0;fixed+=54;}
+    for(let i=0;i<g.cols.length;i+=count){
+      const row=g.cols.slice(i,i+count);
+      units+=1.44+Math.max(...row.map((p,j)=>Math.max(0,p.length-g.down[i+j]-1)))*.68;
+      fixed+=Math.max(...g.down.slice(i,i+count))*4+8;
+    }
+  }else{units+=7*.76;fixed+=24;}
+  board.style.setProperty('--card',`min(${width}, max(30px, calc((100cqh - ${fixed}px)/${units})))`);
   board.replaceChildren(line);
   if(g.mode!=='freecell'){
     const spider=g.mode==='spider', n=spider?g.stock.length/10:g.stock.length;
@@ -102,7 +111,7 @@ function render() {
       const col=el('div','column');cols.append(col);
       if(!p.length) col.append(slot(g.mode==='klondike'?'K':'＋',`Columna ${i+1} vacía`,{zone:'col',i,at:0}));
       p.forEach((c,at)=>{
-        if(at>=g.down[i]) col.append(face(c,{zone:'col',i,at},true,at===p.length-1));
+        if(at>=g.down[i]) col.append(face(c,{zone:'col',i,at}));
         else {const b=el('div','card back');b.setAttribute('aria-hidden','true');col.append(b);}
       });
     });
@@ -114,7 +123,7 @@ function render() {
       const b=face(c,{zone:'row',i},exposed(g,i));b.style.gridRow=String(r+1);b.style.gridColumnStart=String(7-r+offset*2);pyr.append(b);
     });
   }
-  $('message').textContent=note || (won(g)?'¡Partida completada! Toca Juegos para empezar otra.':{klondike:'Toca una carta y luego su destino. No hace falta arrastrar.',pyramid:'Busca parejas que sumen 13. Toca un rey para retirarlo solo.',spider:'Forma escaleras del rey al as. Gira el teléfono para ver las cartas más grandes.',freecell:'Usa las cuatro celdas de la izquierda para guardar cartas y las bases de la derecha para reunir los palos.'}[g.mode]);
+  $('message').textContent=saveOK?note:'No se pudo guardar la partida.';
 }
 function dialog(title) {
   const content=$('content');content.replaceChildren(el('h2','',title));
@@ -127,7 +136,7 @@ function switchTo(mode,fresh=false) {
 }
 function library() {
   const box=dialog('Tus juegos');
-  box.append(el('p','','Cambia de juego sin perder tu partida.'));
+  box.append(el('p','',saveOK?'Cambia de juego sin perder tu partida.':'No se pudo guardar la partida en este dispositivo.'));
   for(const [mode,name] of Object.entries(names)){
     const s=data.games[mode],b=button(name,`${s?'Continuar':'Jugar a'} ${name}`,()=>switchTo(mode),'choice');
     b.append(el('small','',s?`${won(s.game)?'Completada':'Continuar'} · ${movesText(s.game.moves)}`:mode==='spider'?'Empezar · un palo':'Empezar partida'));box.append(b);
@@ -154,12 +163,4 @@ function sizes() {
 $('games').onclick=library;$('settings').onclick=sizes;$('close').onclick=()=>$('sheet').close();
 $('help').onclick=()=>dialog(`Cómo jugar a ${names[data.mode]}`).append(el('p','',rules[data.mode]),el('p','','Toca Deshacer para volver atrás. Cada juego conserva su partida aunque cierres la aplicación.'));
 $('undo').onclick=()=>{const s=session();if(!s.history.length)return;s.game=JSON.parse(s.history.pop());selected=null;note='Se deshizo el último movimiento.';persist();render();};
-$('hint').onclick=()=>{
-  const g=game();if(won(g))return victory();
-  const pair=options(g);selected=null;
-  if(pair){const [src,dst]=pair;const card=label(cardsAt(g,src)[0]);selected=dst.zone==='discard'?null:src;
-    note=dst.zone==='discard'?`Toca el ${card} para retirarlo.`:dst.zone==='home'?`Lleva esta carta a su base: ${card}.`:dst.zone==='cell'?`Usa la celda libre ${dst.i+1} para esta carta: ${card}.`:dst.zone==='col'?`Mueve esta carta a la columna ${dst.i+1}: ${card}.`:`Forma esta pareja: ${card} y ${label(cardsAt(g,dst)[0])}.`;
-  }else note=g.stock.length?(g.mode==='spider'?'Reparte una fila desde el mazo.':'Saca la siguiente carta del mazo.'):g.mode==='klondike' && g.waste.length?'Toca el mazo vacío para voltear el descarte.':'No se encontró una jugada. Toca Deshacer o inicia otra partida desde Juegos.';
-  render();
-};
 persist();render();

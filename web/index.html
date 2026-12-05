@@ -3,9 +3,9 @@
 <meta name="theme-color" content="#103f33"><title>Solitarios</title><link rel="stylesheet" href="style.css"></head>
 <body>
 <header><div class="brand">♠ &nbsp; SOLITARIOS</div><div class="heading"><h1 id="title"></h1><button id="games">Juegos</button></div></header>
-<main><div class="score"><span id="score"></span><span id="save"></span></div>
+<main>
 <div class="scroll"><div id="board" role="group" aria-label="Mesa de juego"></div></div>
-<p id="message" role="status" aria-live="polite"></p></main>
-<footer><button id="undo">Deshacer</button><button id="hint">Pista</button><button id="settings">Pantalla</button><button id="help">Reglas</button></footer>
+<span class="sr-only" id="message" role="status"></span></main>
+<footer><button id="undo">Deshacer</button><button id="settings">Pantalla</button><button id="help">Reglas</button></footer>
 <dialog id="sheet"><div class="sheet-head"><span class="brand">SOLITARIOS</span><button id="close" aria-label="Cerrar ventana">Cerrar</button></div><div id="content"></div></dialog>
 <script type="module" src="app.js"></script></body></html>
