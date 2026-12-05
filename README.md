@@ -2,7 +2,7 @@
 
 [Descargar el APK firmado para Android](https://github.com/alejandroechev/pocket-patience/releases/latest/download/Solitarios.apk). Si ya tienes Pocket Patience, instala la actualización sin desinstalar la versión anterior para conservar tus partidas.
 
-Juega sin conexión a **Klondike**, **Pirámide**, **Spider** de un palo o **FreeCell**. Toca una carta y luego su destino. En **Juegos** puedes cambiar de modalidad sin perder tu partida o empezar otra. Puedes deshacer los últimos 40 movimientos, incluso después de cerrar la aplicación. En **Pantalla** puedes ajustar por separado el tamaño de las cartas y del texto.
+Juega sin conexión a **Klondike**, **Pirámide**, **Spider** de un palo o **FreeCell**. Toca una carta y luego su destino. En **Juegos** puedes cambiar de modalidad sin perder tu partida. Toca **Nuevo** para empezar otra partida de la modalidad actual. Puedes deshacer los últimos 40 movimientos, incluso después de cerrar la aplicación. En **Pantalla** puedes ajustar por separado el tamaño de las cartas y del texto.
 
 En **Pantalla**, la **Letra de las cartas** agranda el valor y el palo sin ocultar columnas, incluso en Spider. El tamaño del texto de los menús se ajusta aparte. Para agrandar las cartas completas, gira el teléfono o elige **Ampliar mesa** y desliza la mesa hacia los lados.
 

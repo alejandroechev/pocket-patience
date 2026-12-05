@@ -141,11 +141,11 @@ function library() {
     const s=data.games[mode],b=button(name,`${s?'Continuar':'Jugar a'} ${name}`,()=>switchTo(mode),'choice');
     b.append(el('small','',s?`${won(s.game)?'Completada':'Continuar'} · ${movesText(s.game.moves)}`:mode==='spider'?'Empezar · un palo':'Empezar partida'));box.append(b);
   }
-  box.append(button(`Nueva partida de ${names[data.mode]}`,`Nueva partida de ${names[data.mode]}`,()=>{
-    const c=dialog('¿Empezar otra partida?');
-    c.append(el('p','',`Se reemplazará tu partida de ${names[data.mode]}. Las partidas de los otros juegos se conservarán.`));
-    const actions=el('div','actions');actions.append(button('Seguir jugando','Seguir jugando',()=>$('sheet').close()),button('Nueva partida','Confirmar nueva partida',()=>switchTo(data.mode,true),'primary'));c.append(actions);
-  },'choice'));
+}
+function newGame(){
+  const c=dialog('¿Empezar otra partida?');
+  c.append(el('p','',`Se reemplazará tu partida de ${names[data.mode]}. Las partidas de los otros juegos se conservarán.`));
+  const actions=el('div','actions');actions.append(button('Seguir jugando','Seguir jugando',()=>$('sheet').close()),button('Nueva partida','Confirmar nueva partida',()=>switchTo(data.mode,true),'primary'));c.append(actions);
 }
 function victory(){
   const c=dialog('¡Ganaste!');
@@ -161,6 +161,7 @@ function sizes() {
   }
 }
 $('games').onclick=library;$('settings').onclick=sizes;$('close').onclick=()=>$('sheet').close();
+$('new-game').onclick=newGame;
 $('help').onclick=()=>dialog(`Cómo jugar a ${names[data.mode]}`).append(el('p','',rules[data.mode]),el('p','','Toca Deshacer para volver atrás. Cada juego conserva su partida aunque cierres la aplicación.'));
 $('undo').onclick=()=>{const s=session();if(!s.history.length)return;s.game=JSON.parse(s.history.pop());selected=null;note='Se deshizo el último movimiento.';persist();render();};
 persist();render();
