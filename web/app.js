@@ -91,8 +91,8 @@ function render(g=game()) {
     for(let i=0;i<g.cols.length;i+=count){
       const row=g.cols.slice(i,i+count);
       units+=Math.max(...row.map((p,j)=>{
-        const endHeight=g.mode==='spider' && p.length ? .72 : 1.44;
-        return endHeight+Math.max(0,p.length-g.down[i+j]-1)*.68;
+        if(g.mode==='spider')return Math.max(1,p.length-g.down[i+j])*.72;
+        return 1.44+Math.max(0,p.length-g.down[i+j]-1)*.68;
       }));
       fixed+=Math.max(...g.down.slice(i,i+count))*4+8;
     }
