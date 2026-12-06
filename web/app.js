@@ -147,9 +147,11 @@ function library() {
   box.append(el('p','',saveOK?'Cambia de juego sin perder tu partida.':'No se pudo guardar la partida en este dispositivo.'));
   for(const [mode,name] of Object.entries(names)){
     if(mode===data.mode)continue;
-    const s=data.games[mode],b=button(name,`${s?'Continuar':'Jugar a'} ${name}`,()=>switchTo(mode),'choice');
+    const s=data.games[mode], completed=s && won(s.game);
+    const action=completed?'Nueva partida de':s?'Continuar':'Jugar a';
+    const b=button(name,`${action} ${name}`,()=>switchTo(mode,completed),'choice');
     b.prepend(gameIcon(mode));
-    b.append(el('small','',s?`${won(s.game)?'Completada':'Continuar'} · ${movesText(s.game.moves)}`:mode==='spider'?'Empezar · un palo':'Empezar partida'));box.append(b);
+    b.append(el('small','',completed?'Empezar otra partida':s?`Continuar · ${movesText(s.game.moves)}`:mode==='spider'?'Empezar · un palo':'Empezar partida'));box.append(b);
   }
 }
 function newGame(){
