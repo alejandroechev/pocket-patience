@@ -1,7 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {deal,draw,move,legal,options,exposed,won} from '../web/game.js';
+import {deal,draw,move,legal,options,exposed,won,klondikeFinish} from '../web/game.js';
 const col=(i,at=0)=>({zone:'col',i,at}), home=i=>({zone:'home',i}), row=i=>({zone:'row',i}), waste={zone:'waste'};
+test('Klondike cleanup waits for the last reveal and legally collects even a reversed waste',()=>{
+  const g=deal('klondike');
+  g.cols=[[0,13],[],[],[],[],[],[]];g.down=[1,0,0,0,0,0,0];g.stock=[51];
+  g.waste=Array.from({length:51},(_,i)=>i).filter(i=>i!==0 && i!==13);
+  assert.equal(klondikeFinish(g),null);
+  assert.ok(move(g,col(0,1),home(1)));
+  const before=JSON.stringify(g), plan=klondikeFinish(g);
+  assert.equal(JSON.stringify(g),before);assert.ok(won(plan.finished));
+  assert.equal(plan.finished.moves,g.moves);assert.equal(plan.frames.length,51);
+  for(const f of plan.frames)assert.ok(legal(f.board,f.src,home(f.suit)));
+  assert.equal(klondikeFinish(plan.finished),null);
+});
+test('other games never trigger Klondike cleanup',()=>{
+  for(const mode of ['freecell','spider','pyramid'])assert.equal(klondikeFinish(deal(mode)),null);
+});
 for(const mode of ['klondike','pyramid'])test(`${mode} deals all 52 cards once and preserves draw order after reload`,()=>{
   const g=deal(mode),cards=[...g.stock,...(g.rows||g.cols.flat())];
   assert.equal(new Set(cards).size,52);assert.equal(g.stock.length,24);

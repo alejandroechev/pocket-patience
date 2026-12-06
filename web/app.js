@@ -1,4 +1,4 @@
-import {deal,draw,move,cardsAt,exposed,won,rank,suit,suits,suitNames,ranks,red,label} from './game.js';
+import {deal,draw,move,cardsAt,exposed,won,rank,suit,suits,suitNames,ranks,red,label,klondikeFinish} from './game.js';
 
 const $ = id => document.getElementById(id);
 const names = {klondike:'Klondike',pyramid:'Pirámide',spider:'Spider',freecell:'FreeCell'};
@@ -26,8 +26,8 @@ function commit(action) {
   if (!action(s.game)) return false;
   s.history.push(before);
   if(s.history.length>40) s.history.shift();
-  selected=null; note=''; persist(); render();
-  if(won(s.game)) victory();
+  selected=null; note=''; saveAndRender();
+  if(s.game.mode!=='klondike' && won(s.game)) victory();
   return true;
 }
 function stock() {
@@ -36,7 +36,7 @@ function stock() {
 const same=(a,b)=>a && a.zone===b.zone && a.i===b.i && a.at===b.at;
 function tap(loc) {
   const g=game();
-  if(won(g)) return victory();
+  if(won(g)){if(g.mode!=='klondike')victory();return;}
   if(selected && same(selected,loc)){selected=null;note='';return render();}
   if(selected && commit(s=>move(s,selected,loc))) return;
   const hand=cardsAt(g,loc);
@@ -72,8 +72,9 @@ function slot(text,desc,loc) {
   if(loc.zone==='home') b.classList.add('foundation',red(loc.i*13)?'red':'black');
   return decorate(b,loc);
 }
-function render() {
-  const g=game(), board=$('board'),line=el('div','line');
+function render(g=game()) {
+  const board=$('board'),line=el('div','line');
+  $('win').hidden=!(game().mode==='klondike' && won(game()));
   $('title').replaceChildren(gameIcon(g.mode),names[g.mode]);$('undo').disabled=!session().history.length;
   const root=document.documentElement;
   root.style.fontSize=['100%','120%','145%'][data.font];
@@ -138,7 +139,7 @@ function dialog(title) {
 }
 function switchTo(mode,fresh=false) {
   if(fresh || !data.games[mode])data.games[mode]={game:deal(mode),history:[]};
-  data.mode=mode;selected=null;note='';persist();$('sheet').close();render();
+  data.mode=mode;selected=null;note='';$('sheet').close();saveAndRender();
   document.querySelector('.scroll').scrollLeft=0;
 }
 function library() {
@@ -173,4 +174,39 @@ $('games').onclick=library;$('settings').onclick=sizes;$('close').onclick=()=>$(
 $('new-game').onclick=newGame;
 $('help').onclick=()=>dialog(`Cómo jugar a ${names[data.mode]}`).append(el('p','',rules[data.mode]),el('p','','Toca Deshacer para volver atrás. Cada juego conserva su partida aunque cierres la aplicación.'));
 $('undo').onclick=()=>{const s=session();if(!s.history.length)return;s.game=JSON.parse(s.history.pop());selected=null;note='Se deshizo el último movimiento.';persist();render();};
-persist();render();
+let playback=null;
+function stopPlayback(){
+  if(!playback)return;
+  clearTimeout(playback.timer);playback.animation?.cancel();playback=null;render();
+}
+function saveAndRender(){
+  const plan=klondikeFinish(game());
+  if(plan)session().game=plan.finished;
+  persist();
+  if(!plan || matchMedia('(prefers-reduced-motion: reduce)').matches){render();return;}
+  const state=playback={timer:0,animation:null};
+  const duration=Math.min(200,2800/plan.frames.length);
+  let index=0;
+  render(plan.frames[0].board);
+  function fly(){
+    if(playback!==state)return;
+    const frame=plan.frames[index++];
+    if(!frame){stopPlayback();return;}
+    state.animation?.cancel();
+    render(frame.board);
+    const line=$('board').querySelector('.line');
+    const card=frame.src.zone==='waste'?line.children[1]:$('board').querySelectorAll('.column')[frame.src.i].lastElementChild;
+    const origin=card.getBoundingClientRect(),target=line.children[3+frame.suit].getBoundingClientRect();
+    card.style.zIndex='2';
+    state.animation=card.animate([{transform:'none'},{transform:`translate(${target.left-origin.left}px,${target.top-origin.top}px)`}],{duration,fill:'forwards'});
+    state.timer=setTimeout(fly,duration);
+  }
+  state.timer=setTimeout(fly,280);
+}
+document.addEventListener('click',event=>{
+  if(!playback)return;
+  const table=event.target.closest('main,#win');
+  stopPlayback();
+  if(table){event.preventDefault();event.stopPropagation();}
+},true);
+saveAndRender();

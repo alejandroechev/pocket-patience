@@ -98,6 +98,28 @@ export function move(g,src,dst) {
   return true;
 }
 export const won = g => g.mode==='spider'?g.completed===8:g.mode==='pyramid' ? g.rows.every(c=>c===null) : g.home.every(p=>p.length===13);
+export function klondikeFinish(game) {
+  if(game.mode!=='klondike' || game.down.some(Boolean) || won(game))return null;
+  const copy=g=>JSON.parse(JSON.stringify(g)), g=copy(game), frames=[];
+  let draws=0;
+  while(!won(g)){
+    const sources=[{zone:'waste'},...g.cols.map((p,i)=>({zone:'col',i,at:p.length-1}))];
+    let collected=false;
+    for(const src of sources){
+      const card=pile(g,src).at(-1);
+      if(card==null)continue;
+      const dst={zone:'home',i:suit(card)};
+      if(!legal(g,src,dst))continue;
+      frames.push({board:copy(g),src,suit:dst.i});
+      move(g,src,dst);collected=true;draws=0;break;
+    }
+    if(collected)continue;
+    // One recycle and two passes cover every reachable waste card.
+    if(++draws>2*(g.stock.length+g.waste.length)+1 || !draw(g))return null;
+  }
+  g.moves=game.moves;
+  return {finished:g,frames};
+}
 export function options(g) {
   const sources = [{zone:'waste'}];
   let dests;
