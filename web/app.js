@@ -87,10 +87,13 @@ function render(g=game()) {
   // Budget the tallest pile in each visual row, not the sum of all ten piles.
   let units=1.44, fixed=24;
   if(g.cols){
-    if(g.mode==='spider'){units=0;fixed+=36;}
+    if(g.mode==='spider'){units=0;fixed+=54;}
     for(let i=0;i<g.cols.length;i+=count){
       const row=g.cols.slice(i,i+count);
-      units+=1.44+Math.max(...row.map((p,j)=>Math.max(0,p.length-g.down[i+j]-1)))*.68;
+      units+=Math.max(...row.map((p,j)=>{
+        const endHeight=g.mode==='spider' && p.length ? .72 : 1.44;
+        return endHeight+Math.max(0,p.length-g.down[i+j]-1)*.68;
+      }));
       fixed+=Math.max(...g.down.slice(i,i+count))*4+8;
     }
   }else{units+=7*.76;fixed+=24;}
@@ -99,12 +102,6 @@ function render(g=game()) {
   if(g.mode!=='freecell'){
     const spider=g.mode==='spider', n=spider?g.stock.length/10:g.stock.length;
     const stockButton=button(n?`▤ ${n}`:g.mode==='klondike'?'↻':'—',n?(spider?`Repartir una fila. Filas restantes: ${n}`:`Sacar una carta. Quedan ${n}`):'Mazo vacío'+(g.mode==='klondike'?': voltear el descarte':''),stock,n?'card stock':'slot');
-    if(spider){
-      stockButton.className='spider-stock';
-      const stack=el('span','stock-edges');
-      for(let i=0;i<n;i++)stack.append(el('span','stock-edge'));
-      stockButton.replaceChildren(stack,String(n));
-    }
     stockButton.disabled=won(g)||(!n && !(g.mode==='klondike' && g.waste.length));
     line.append(stockButton);
     if(!spider){
