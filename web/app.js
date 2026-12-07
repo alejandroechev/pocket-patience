@@ -23,10 +23,11 @@ function persist() {
 }
 function commit(action) {
   const s=session(), before=JSON.stringify(s.game);
+  const previousDown=s.game.down?.slice();
   if (!action(s.game)) return false;
   s.history.push(before);
   if(s.history.length>40) s.history.shift();
-  selected=null; note=''; saveAndRender();
+  selected=null; note=''; saveAndRender(previousDown);
   if(s.game.mode!=='klondike' && won(s.game)) victory();
   return true;
 }
@@ -72,7 +73,7 @@ function slot(text,desc,loc) {
   if(loc.zone==='home') b.classList.add('foundation',red(loc.i*13)?'red':'black');
   return decorate(b,loc);
 }
-function render(g=game()) {
+function render(g=game(),previousDown) {
   const board=$('board'),line=el('div','line');
   $('win').hidden=!(game().mode==='klondike' && won(game()));
   $('title').replaceChildren(gameIcon(g.mode),names[g.mode]);$('undo').disabled=!session().history.length;
@@ -117,7 +118,11 @@ function render(g=game()) {
       const col=el('div','column');cols.append(col);
       if(!p.length) col.append(slot(g.mode==='klondike'?'K':'＋',`Columna ${i+1} vacía`,{zone:'col',i,at:0}));
       p.forEach((c,at)=>{
-        if(at>=g.down[i]) col.append(face(c,{zone:'col',i,at}));
+        if(at>=g.down[i]){
+          const card=face(c,{zone:'col',i,at});
+          if(previousDown && at<previousDown[i])card.classList.add('revealed');
+          col.append(card);
+        }
         else {const b=el('div','card back');b.setAttribute('aria-hidden','true');col.append(b);}
       });
     });
@@ -179,15 +184,16 @@ function stopPlayback(){
   if(!playback)return;
   clearTimeout(playback.timer);playback.animation?.cancel();playback=null;render();
 }
-function saveAndRender(){
-  const plan=klondikeFinish(game());
+function saveAndRender(previousDown){
+  const boardAfterMove=game(), plan=klondikeFinish(boardAfterMove);
   if(plan)session().game=plan.finished;
   persist();
-  if(!plan || matchMedia('(prefers-reduced-motion: reduce)').matches){render();return;}
+  if(!plan){render(boardAfterMove,previousDown);return;}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){render();return;}
   const state=playback={timer:0,animation:null};
   const duration=Math.min(200,2800/plan.frames.length);
   let index=0;
-  render(plan.frames[0].board);
+  render(boardAfterMove,previousDown);
   function fly(){
     if(playback!==state)return;
     const frame=plan.frames[index++];
