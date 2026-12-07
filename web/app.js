@@ -84,20 +84,15 @@ function render(g=game()) {
   root.style.setProperty('--cols',count);
   board.dataset.mode=g.mode;
   const width=[`min(96px, calc((100cqw - ${12+count*4}px)/${count}))`,'76px','96px'][data.size];
-  // Budget the tallest pile in each visual row, not the sum of all ten piles.
-  let units=1.44, fixed=24;
-  if(g.cols){
-    if(g.mode==='spider'){units=0;fixed+=54;}
-    for(let i=0;i<g.cols.length;i+=count){
-      const row=g.cols.slice(i,i+count);
-      units+=Math.max(...row.map((p,j)=>{
-        if(g.mode==='spider')return Math.max(1,p.length-g.down[i+j])*.72;
-        return 1.44+Math.max(0,p.length-g.down[i+j]-1)*.68;
-      }));
-      fixed+=Math.max(...g.down.slice(i,i+count))*4+8;
-    }
-  }else{units+=7*.76;fixed+=24;}
-  board.style.setProperty('--card',`min(${width}, max(30px, calc((100cqh - ${fixed}px)/${units})))`);
+  let cardSize=width;
+  if(g.mode!=='spider'){
+    const units=g.cols
+      ? 2*1.44+Math.max(...g.cols.map((p,i)=>Math.max(0,p.length-g.down[i]-1)))*.68
+      : 1.44+7*.76;
+    const fixed=g.cols?32+Math.max(...g.down)*4:48;
+    cardSize=`min(${width}, max(30px, calc((100cqh - ${fixed}px)/${units})))`;
+  }
+  board.style.setProperty('--card',cardSize);
   board.replaceChildren(line);
   if(g.mode!=='freecell'){
     const spider=g.mode==='spider', n=spider?g.stock.length/10:g.stock.length;
