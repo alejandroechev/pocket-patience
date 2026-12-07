@@ -12,7 +12,7 @@ export function deal(mode, random = Math.random) {
     [deck[i],deck[j]] = [deck[j],deck[i]];
   }
   const g = {mode, stock:deck, waste:[], moves:0};
-  if (mode === 'pyramid') g.rows = deck.splice(0,28);
+  if (mode === 'pyramid') {g.rows=deck.splice(0,28);g.pass=1;}
   else if(mode==='spider' || mode==='freecell') {
     const spider=mode==='spider';
     g.cols=Array.from({length:spider?10:8},(_,i)=>deck.splice(0,spider?(i<4?6:5):(i<4?7:6)));
@@ -33,12 +33,19 @@ function settleSpider(g,i) {
     if(p.length && p.length===g.down[i]) g.down[i]--;
   }
 }
+export function canRecycle(g) {
+  return !g.stock.length && g.waste.length>0 &&
+    (g.mode==='klondike' || (g.mode==='pyramid' && (g.pass??1)<3));
+}
 export function draw(g) {
   if(g.mode==='spider'){
     if(g.stock.length<10 || g.cols.some(p=>!p.length))return false;
     g.cols.forEach((p,i)=>{p.push(g.stock.pop());settleSpider(g,i);});
   } else if (g.stock.length) g.waste.push(g.stock.pop());
-  else if (g.mode === 'klondike' && g.waste.length) g.stock = g.waste.splice(0).reverse();
+  else if(canRecycle(g)){
+    g.stock=g.waste.splice(0).reverse();
+    if(g.mode==='pyramid')g.pass=(g.pass??1)+1;
+  }
   else return false;
   g.moves++;
   return true;

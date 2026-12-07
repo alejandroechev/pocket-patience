@@ -1,11 +1,11 @@
-import {deal,draw,move,cardsAt,exposed,won,rank,suit,suits,suitNames,ranks,red,label,hasAutoFinish,foundationFinish} from './game.js';
+import {deal,draw,canRecycle,move,cardsAt,exposed,won,rank,suit,suits,suitNames,ranks,red,label,hasAutoFinish,foundationFinish} from './game.js';
 
 const $ = id => document.getElementById(id);
 const names = {klondike:'Klondike',pyramid:'Pirámide',spider:'Spider',freecell:'FreeCell'};
 const movesText = n => `${n} ${n===1?'movimiento':'movimientos'}`;
 const rules = {
   klondike:'Lleva las cartas a las cuatro bases, del as al rey y por palo. En las columnas, baja de valor alternando rojo y negro. Solo un rey puede iniciar una columna vacía. Toca el mazo para sacar una carta. Cuando se acabe, tócalo otra vez para dar la vuelta al descarte.',
-  pyramid:'Retira las cartas libres por parejas que sumen 13. El as vale 1; la jota (J), 11; y la reina (Q), 12. El rey (K) se retira solo. Una carta queda libre cuando ya no tiene cartas encima. También puedes usar la carta superior del descarte. Solo puedes recorrer el mazo una vez.',
+  pyramid:'Retira las cartas libres por parejas que sumen 13. El as vale 1; la jota (J), 11; y la reina (Q), 12. El rey (K) se retira solo. Una carta queda libre cuando ya no tiene cartas encima. También puedes usar la carta superior del descarte. Puedes recorrer el mazo tres veces en total. Toca el mazo vacío para voltear el descarte sin barajarlo. Ganas al vaciar la pirámide.',
   spider:'Juegas con un solo palo. Ordena las cartas de mayor a menor: por ejemplo, pon un 7 sobre un 8. Puedes mover juntas las cartas consecutivas. Cada escalera completa del rey al as se retira sola. Completa ocho para ganar. Toca el mazo para repartir una carta en cada columna; ninguna puede estar vacía.',
   freecell:'Lleva los cuatro palos del as al rey a sus bases. En las columnas, ordena de mayor a menor alternando rojo y negro. Cada celda libre guarda una sola carta. Puedes mover una secuencia si hay suficientes celdas y columnas vacías para trasladarla carta a carta. Cualquier carta puede iniciar una columna vacía.'
 };
@@ -97,8 +97,10 @@ function render(g=game(),previousDown) {
   board.replaceChildren(line);
   if(g.mode!=='freecell'){
     const spider=g.mode==='spider', n=spider?g.stock.length/10:g.stock.length;
-    const stockButton=button(n?`▤ ${n}`:g.mode==='klondike'?'↻':'—',n?(spider?`Repartir una fila. Filas restantes: ${n}`:`Sacar una carta. Quedan ${n}`):'Mazo vacío'+(g.mode==='klondike'?': voltear el descarte':''),stock,n?'card stock':'slot');
-    stockButton.disabled=won(g)||(!n && !(g.mode==='klondike' && g.waste.length));
+    const recycle=canRecycle(g), pass=g.pass??1;
+    const desc=n?(spider?`Repartir una fila. Filas restantes: ${n}`:`Sacar una carta. Quedan ${n}`):recycle?'Voltear el descarte':'Mazo vacío';
+    const stockButton=button(n?`▤ ${n}`:recycle?'↻':'—',desc+(g.mode==='pyramid'?`. Vuelta ${recycle?pass+1:pass} de 3`:''),stock,n?'card stock':'slot');
+    stockButton.disabled=won(g)||(!n && !recycle);
     line.append(stockButton);
     if(!spider){
       const waste={zone:'waste'}, w=g.waste.at(-1);

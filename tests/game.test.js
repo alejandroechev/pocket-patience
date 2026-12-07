@@ -47,11 +47,18 @@ test('foundations require suit and next rank, never a run',()=>{
   assert.ok(move(g,waste,home(1)));assert.ok(move(g,waste,home(1)));
   g.cols=[[1,13]];g.down=[0];assert.equal(legal(g,col(0),home(0)),false);
 });
-test('stock recycles in original draw order only in Klondike',()=>{
-  for(const mode of ['klondike','pyramid']){
-    const g=deal(mode);g.stock=[1,2];draw(g);draw(g);
-    assert.equal(draw(g),mode==='klondike');if(mode==='klondike'){draw(g);assert.deepEqual(g.waste,[2]);}
+test('Klondike recycling remains unlimited',()=>{
+  const g=deal('klondike');g.stock=[1,2];
+  for(let i=0;i<4;i++){draw(g);draw(g);assert.deepEqual(g.waste,[2,1]);assert.ok(draw(g));}
+});
+test('Pyramid redeals only the remaining waste in order, twice, including legacy saves',()=>{
+  let g=deal('pyramid');delete g.pass;g.stock=[1,12,2];
+  draw(g);draw(g);assert.ok(move(g,waste,{zone:'discard'}));draw(g);
+  for(const pass of [2,3]){
+    assert.ok(draw(g));assert.equal(g.pass,pass);assert.deepEqual(g.stock,[1,2]);
+    g=JSON.parse(JSON.stringify(g));draw(g);draw(g);assert.deepEqual(g.waste,[2,1]);
   }
+  const before=JSON.stringify(g);assert.equal(draw(g),false);assert.equal(JSON.stringify(g),before);
 });
 test('pyramid requires both children gone and prevents pairing a card with itself',()=>{
   const g=deal('pyramid');g.rows.fill(null);g.rows[15]=12;g.rows[21]=0;g.rows[22]=11;
