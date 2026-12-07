@@ -1,7 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {deal,draw,move,legal,options,exposed,won,foundationFinish} from '../web/game.js';
+import {deal,draw,move,legal,options,exposed,won,foundationFinish,regroup} from '../web/game.js';
 const col=(i,at=0)=>({zone:'col',i,at}), home=i=>({zone:'home',i}), row=i=>({zone:'row',i}), waste={zone:'waste'};
+const pile=i=>({zone:'pile',i});
+test('Accordion moves an entire pile one or three places left and closes the gap',()=>{
+  const g=deal('accordion');assert.equal(g.piles.length,52);assert.equal(new Set(g.piles.flat()).size,52);
+  g.piles=[[0],[3],[19],[14,13]];
+  assert.equal(move(g,pile(0),pile(3)),false);assert.equal(move(g,pile(3),pile(1)),false);
+  assert.ok(move(g,pile(3),pile(0)));assert.deepEqual(g.piles,[[0,14,13],[3],[19]]);
+  g.piles=[[0],[1,2]];assert.ok(move(g,pile(1),pile(0)));assert.ok(won(g));
+});
+test('Golf plays exposed consecutive ranks including king/ace; clearing columns wins with stock left',()=>{
+  const g=deal('golf');assert.equal(g.stock.length,16);assert.equal(g.cols.flat().length,35);
+  assert.equal(new Set([...g.stock,...g.waste,...g.cols.flat()]).size,52);
+  g.cols=[[0,12]];g.waste=[13];assert.equal(move(g,col(0),waste),false);
+  assert.ok(move(g,col(0,1),waste));assert.ok(move(g,col(0),waste));assert.ok(won(g));
+  g.stock=[];assert.equal(draw(g),false);
+});
+test('Montecarlo removes neighbors but not row-wrap pairs, then compacts before refilling',()=>{
+  const g=deal('montecarlo');assert.equal(g.piles.length,25);assert.equal(g.stock.length,27);
+  assert.equal(new Set([...g.stock,...g.piles.flat()]).size,52);assert.equal(regroup(g),false);
+  g.piles=[[3],[],[],[],[0],[13],[16],...Array.from({length:18},()=>[])];g.stock=[25,12];
+  assert.equal(move(g,pile(4),pile(5)),false);assert.ok(move(g,pile(0),pile(6)));
+  assert.ok(regroup(g));assert.deepEqual(g.piles.slice(0,4),[[0],[13],[12],[25]]);
+  assert.ok(move(g,pile(0),pile(1)));assert.ok(move(g,pile(2),pile(3)));assert.ok(won(g));
+  assert.equal(regroup(g),false);
+});
 test('Klondike cleanup waits for the last reveal and legally collects even a reversed waste',()=>{
   const g=deal('klondike');
   g.cols=[[0,13],[],[],[],[],[],[]];g.down=[1,0,0,0,0,0,0];g.stock=[51];

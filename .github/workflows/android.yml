@@ -78,4 +78,4 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             test "$GITHUB_REF_NAME" = "$version"
           fi
-          gh release create "$version" Solitarios.apk SHA256SUMS --target "$GITHUB_SHA" --title "Solitarios $version" --notes "Descarga Solitarios.apk y ábrelo en Android para instalar o actualizar sin desinstalar. Incluye Klondike, Pirámide, Spider de un palo y FreeCell en español, con guardado automático."
+          gh release create "$version" Solitarios.apk SHA256SUMS --target "$GITHUB_SHA" --title "Solitarios $version" --notes "Descarga Solitarios.apk y ábrelo en Android para instalar o actualizar sin desinstalar. Juega sin conexión a Klondike, Pirámide, Spider, FreeCell, Acordeón, Golf y Montecarlo."

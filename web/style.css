@@ -17,6 +17,12 @@ main{flex:1}.score{padding:5px 16px 14px;color:#e3edde;font-size:.9rem}.scroll{o
 #board:not([data-print="0"]) .pip{display:none}
 #board:not([data-print="0"]) .column button.card:not(:last-child){margin-bottom:calc(var(--card)*-1.44 + 2em + 2px)}
 .sheet-head{flex-wrap:wrap}
+.pile-grid{display:grid;grid-template-columns:repeat(5,var(--card));gap:var(--gap);justify-content:center}
+.regroup{grid-column:span 4;justify-self:start}
+#board .pile-grid .card,#board .pile-grid .slot{height:calc(var(--card)*1.2)}
+#board[data-mode] .pile-grid button.card{flex-direction:row;align-items:center;justify-content:center;font-size:calc(var(--card)*.37*var(--face))}
+.pile-grid .pip{display:none}
+.pile-number{position:absolute;bottom:2px;right:4px;font:600 .65rem/1 system-ui;color:#586359;letter-spacing:0}
 @media (prefers-reduced-motion:no-preference){
   .card.revealed{animation:flip-card 220ms ease-in-out}
   .card.revealed::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;background:repeating-linear-gradient(45deg,#244957 0 4px,#39616c 4px 6px);border:2px solid #e8dfb9;animation:flip-back 220ms steps(1,end) forwards}

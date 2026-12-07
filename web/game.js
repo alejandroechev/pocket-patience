@@ -13,6 +13,13 @@ export function deal(mode, random = Math.random) {
   }
   const g = {mode, stock:deck, waste:[], moves:0};
   if (mode === 'pyramid') {g.rows=deck.splice(0,28);g.pass=1;}
+  else if(mode==='accordion' || mode==='montecarlo'){
+    g.piles=deck.splice(0,mode==='accordion'?52:25).map(c=>[c]);
+  }else if(mode==='golf'){
+    g.cols=Array.from({length:7},()=>deck.splice(0,5));
+    g.down=g.cols.map(()=>0);
+    g.waste.push(deck.pop());
+  }
   else if(mode==='spider' || mode==='freecell') {
     const spider=mode==='spider';
     g.cols=Array.from({length:spider?10:8},(_,i)=>deck.splice(0,spider?(i<4?6:5):(i<4?7:6)));
@@ -38,6 +45,7 @@ export function canRecycle(g) {
     (g.mode==='klondike' || (g.mode==='pyramid' && (g.pass??1)<3));
 }
 export function draw(g) {
+  if(g.mode==='montecarlo')return false;
   if(g.mode==='spider'){
     if(g.stock.length<10 || g.cols.some(p=>!p.length))return false;
     g.cols.forEach((p,i)=>{p.push(g.stock.pop());settleSpider(g,i);});
@@ -50,7 +58,20 @@ export function draw(g) {
   g.moves++;
   return true;
 }
+export function canRegroup(g){
+  if(g.mode!=='montecarlo')return false;
+  const gap=g.piles.findIndex(p=>!p.length);
+  return gap>=0 && (g.stock.length>0 || g.piles.slice(gap+1).some(p=>p.length));
+}
+export function regroup(g){
+  if(!canRegroup(g))return false;
+  g.piles=g.piles.filter(p=>p.length);
+  while(g.piles.length<25)g.piles.push(g.stock.length?[g.stock.pop()]:[]);
+  g.moves++;
+  return true;
+}
 function pile(g, loc) {
+  if(loc.zone==='pile')return g.piles[loc.i];
   if (loc.zone === 'waste') return g.waste;
   if (loc.zone === 'cell') return g.cells[loc.i];
   return (loc.zone === 'col' ? g.cols : g.home)[loc.i];
@@ -72,6 +93,15 @@ export function legal(g,src,dst) {
   if (src.zone === dst.zone && src.i === dst.i) return false;
   const cards = cardsAt(g,src);
   if (!cards.length) return false;
+  if(g.piles){
+    if(src.zone!=='pile' || dst.zone!=='pile')return false;
+    const a=cards[0], b=g.piles[dst.i].at(-1);
+    if(b==null)return false;
+    if(g.mode==='accordion')return [1,3].includes(src.i-dst.i) && (rank(a)===rank(b)||suit(a)===suit(b));
+    return rank(a)===rank(b) && Math.abs(src.i%5-dst.i%5)<=1 && Math.abs(Math.floor(src.i/5)-Math.floor(dst.i/5))<=1;
+  }
+  if(g.mode==='golf')return src.zone==='col' && src.at===g.cols[src.i].length-1 && dst.zone==='waste'
+    && [1,12].includes(Math.abs(rank(cards[0])-rank(g.waste.at(-1))));
   if(g.mode==='freecell' && src.zone==='home') return false;
   if (g.mode === 'pyramid') {
     if (dst.zone === 'discard') return rank(cards[0]) === 13;
@@ -90,7 +120,11 @@ export function legal(g,src,dst) {
 }
 export function move(g,src,dst) {
   if (!legal(g,src,dst)) return false;
-  if (g.mode === 'pyramid') {
+  if(g.mode==='accordion'){
+    g.piles[dst.i].push(...g.piles.splice(src.i,1)[0]);
+  }else if(g.mode==='montecarlo'){
+    g.piles[src.i].pop();g.piles[dst.i].pop();
+  }else if (g.mode === 'pyramid') {
     for (const loc of [src,dst]) {
       if (loc.zone==='row') g.rows[loc.i]=null;
       if (loc.zone==='waste') g.waste.pop();
@@ -104,7 +138,16 @@ export function move(g,src,dst) {
   g.moves++;
   return true;
 }
-export const won = g => g.mode==='spider'?g.completed===8:g.mode==='pyramid' ? g.rows.every(c=>c===null) : g.home.every(p=>p.length===13);
+export function won(g){
+  switch(g.mode){
+    case 'accordion':return g.piles.length===1;
+    case 'montecarlo':return !g.stock.length && g.piles.every(p=>!p.length);
+    case 'golf':return g.cols.every(p=>!p.length);
+    case 'spider':return g.completed===8;
+    case 'pyramid':return g.rows.every(c=>c===null);
+    default:return g.home.every(p=>p.length===13);
+  }
+}
 export const hasAutoFinish = g => g.mode==='klondike' || g.mode==='freecell';
 export function foundationFinish(game) {
   if(!hasAutoFinish(game) || game.down.some(Boolean) || won(game))return null;
@@ -133,6 +176,19 @@ export function foundationFinish(game) {
   return {finished:g,frames};
 }
 export function options(g) {
+  if(g.piles){
+    const locs=g.piles.map((_,i)=>({zone:'pile',i}));
+    for(const src of locs)for(const dst of locs)if(legal(g,src,dst))return [src,dst];
+    return null;
+  }
+  if(g.mode==='golf'){
+    const dst={zone:'waste'};
+    for(const [i,p] of g.cols.entries()){
+      const src={zone:'col',i,at:p.length-1};
+      if(legal(g,src,dst))return [src,dst];
+    }
+    return null;
+  }
   const sources = [{zone:'waste'}];
   let dests;
   if (g.mode==='pyramid') {

@@ -1,9 +1,12 @@
-import {deal,draw,canRecycle,move,cardsAt,exposed,won,rank,suit,suits,suitNames,ranks,red,label,hasAutoFinish,foundationFinish} from './game.js';
+import {deal,draw,canRecycle,canRegroup,regroup,move,cardsAt,exposed,won,rank,suit,suits,suitNames,ranks,red,label,hasAutoFinish,foundationFinish} from './game.js';
 
 const $ = id => document.getElementById(id);
-const names = {klondike:'Klondike',pyramid:'Pirámide',spider:'Spider',freecell:'FreeCell'};
+const names = {klondike:'Klondike',pyramid:'Pirámide',spider:'Spider',freecell:'FreeCell',accordion:'Acordeón',golf:'Golf',montecarlo:'Montecarlo'};
 const movesText = n => `${n} ${n===1?'movimiento':'movimientos'}`;
 const rules = {
+  accordion:'Lee las pilas de izquierda a derecha y continúa en la fila siguiente. Toca una pila y luego la anterior o la tercera anterior. Puedes juntar las dos pilas si sus cartas superiores tienen el mismo valor o palo. Se mueve toda la pila y los huecos se cierran. Ganas al reunir las 52 cartas en una pila.',
+  golf:'Toca la carta libre de una columna para ponerla en el descarte si su valor es uno mayor o menor. El palo no importa y el as conecta con el rey. Toca el mazo para cambiar la carta del descarte. Solo hay una vuelta. Vacía las siete columnas para ganar; pueden sobrar cartas en el mazo.',
+  montecarlo:'Toca dos cartas del mismo valor que se toquen por un lado o una esquina. Los huecos no acercan las cartas hasta que toques Reagrupar. Ese botón junta las cartas en orden de lectura y rellena la mesa desde el mazo. Retira toda la baraja por parejas para ganar.',
   klondike:'Lleva las cartas a las cuatro bases, del as al rey y por palo. En las columnas, baja de valor alternando rojo y negro. Solo un rey puede iniciar una columna vacía. Toca el mazo para sacar una carta. Cuando se acabe, tócalo otra vez para dar la vuelta al descarte.',
   pyramid:'Retira las cartas libres por parejas que sumen 13. El as vale 1; la jota (J), 11; y la reina (Q), 12. El rey (K) se retira solo. Una carta queda libre cuando ya no tiene cartas encima. También puedes usar la carta superior del descarte. Puedes recorrer el mazo tres veces en total. Toca el mazo vacío para voltear el descarte sin barajarlo. Ganas al vaciar la pirámide.',
   spider:'Juegas con un solo palo. Ordena las cartas de mayor a menor: por ejemplo, pon un 7 sobre un 8. Puedes mover juntas las cartas consecutivas. Cada escalera completa del rey al as se retira sola. Completa ocho para ganar. Toca el mazo para repartir una carta en cada columna; ninguna puede estar vacía.',
@@ -38,6 +41,10 @@ const same=(a,b)=>a && a.zone===b.zone && a.i===b.i && a.at===b.at;
 function tap(loc) {
   const g=game();
   if(won(g)){if(!hasAutoFinish(g))victory();return;}
+  if(g.mode==='golf'){
+    if(loc.zone==='col' && !commit(s=>move(s,loc,{zone:'waste'}))){note='Elige un valor consecutivo al descarte.';render();}
+    return;
+  }
   if(selected && same(selected,loc)){selected=null;note='';return render();}
   if(selected && commit(s=>move(s,selected,loc))) return;
   const hand=cardsAt(g,loc);
@@ -81,12 +88,14 @@ function render(g=game(),previousDown) {
   root.style.fontSize=['100%','120%','145%'][data.font];
   board.dataset.print=data.print;
   root.style.setProperty('--face',[1,1.38,1.6][data.print]);
-  const count=g.mode==='spider'?5:g.cols?.length||7;
+  const count=g.mode==='spider'||g.piles?5:g.cols?.length||7;
   root.style.setProperty('--cols',count);
   board.dataset.mode=g.mode;
   const width=[`min(96px, calc((100cqw - ${12+count*4}px)/${count}))`,'76px','96px'][data.size];
   let cardSize=width;
-  if(g.mode!=='spider'){
+  if(g.mode==='montecarlo'){
+    cardSize=`min(${width}, max(30px, calc((100cqh - 86px)/6)))`;
+  }else if(g.mode!=='spider' && !g.piles){
     const units=g.cols
       ? 2*1.44+Math.max(...g.cols.map((p,i)=>Math.max(0,p.length-g.down[i]-1)))*.68
       : 1.44+7*.76;
@@ -95,7 +104,12 @@ function render(g=game(),previousDown) {
   }
   board.style.setProperty('--card',cardSize);
   board.replaceChildren(line);
-  if(g.mode!=='freecell'){
+  if(g.mode==='montecarlo'){
+    const b=button(`Reagrupar · ${g.stock.length}`,`Reagrupar. Cartas en el mazo: ${g.stock.length}`,()=>commit(regroup),'regroup');
+    b.disabled=!canRegroup(g);line.append(b);
+  }else if(g.mode==='accordion'){
+    line.remove();
+  }else if(g.mode!=='freecell'){
     const spider=g.mode==='spider', n=spider?g.stock.length/10:g.stock.length;
     const recycle=canRecycle(g), pass=g.pass??1;
     const desc=n?(spider?`Repartir una fila. Filas restantes: ${n}`:`Sacar una carta. Quedan ${n}`):recycle?'Voltear el descarte':'Mazo vacío';
@@ -109,7 +123,17 @@ function render(g=game(),previousDown) {
   } else {
     g.cells.forEach((p,i)=>{const loc={zone:'cell',i};line.append(p.length?face(p[0],loc):slot('◇',`Celda libre ${i+1}`,loc));});
   }
-  if(g.cols) {
+  if(g.piles){
+    const grid=el('div','pile-grid');board.append(grid);
+    g.piles.forEach((p,i)=>{
+      if(!p.length){const gap=el('div','slot');gap.setAttribute('aria-hidden','true');grid.append(gap);return;}
+      const card=face(p.at(-1),{zone:'pile',i});grid.append(card);
+      if(g.mode==='accordion'){
+        card.setAttribute('aria-label',`Pila ${i+1}: ${label(p.at(-1))}. Cartas: ${p.length}`);
+        card.append(el('small','pile-number',String(i+1)));
+      }
+    });
+  }else if(g.cols) {
     if(g.mode==='klondike')line.append(el('span'));
     g.home?.forEach((p,i)=>{
       const loc={zone:'home',i}, c=p.at(-1);
@@ -121,7 +145,7 @@ function render(g=game(),previousDown) {
       if(!p.length) col.append(slot(g.mode==='klondike'?'K':'＋',`Columna ${i+1} vacía`,{zone:'col',i,at:0}));
       p.forEach((c,at)=>{
         if(at>=g.down[i]){
-          const card=face(c,{zone:'col',i,at});
+          const card=face(c,{zone:'col',i,at},g.mode!=='golf'||at===p.length-1);
           if(previousDown && at<previousDown[i])card.classList.add('revealed');
           col.append(card);
         }
@@ -145,7 +169,7 @@ function dialog(title) {
 function switchTo(mode,fresh=false) {
   if(fresh || !data.games[mode])data.games[mode]={game:deal(mode),history:[]};
   data.mode=mode;selected=null;note='';$('sheet').close();saveAndRender();
-  document.querySelector('.scroll').scrollLeft=0;
+  document.querySelector('.scroll').scrollTo(0,0);
 }
 function library() {
   const box=dialog('Otros Juegos');
