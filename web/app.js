@@ -1,4 +1,4 @@
-import {deal,draw,move,cardsAt,exposed,won,rank,suit,suits,suitNames,ranks,red,label,klondikeFinish} from './game.js';
+import {deal,draw,move,cardsAt,exposed,won,rank,suit,suits,suitNames,ranks,red,label,hasAutoFinish,foundationFinish} from './game.js';
 
 const $ = id => document.getElementById(id);
 const names = {klondike:'Klondike',pyramid:'Pirámide',spider:'Spider',freecell:'FreeCell'};
@@ -28,7 +28,7 @@ function commit(action) {
   s.history.push(before);
   if(s.history.length>40) s.history.shift();
   selected=null; note=''; saveAndRender(previousDown);
-  if(s.game.mode!=='klondike' && won(s.game)) victory();
+  if(!hasAutoFinish(s.game) && won(s.game)) victory();
   return true;
 }
 function stock() {
@@ -37,7 +37,7 @@ function stock() {
 const same=(a,b)=>a && a.zone===b.zone && a.i===b.i && a.at===b.at;
 function tap(loc) {
   const g=game();
-  if(won(g)){if(g.mode!=='klondike')victory();return;}
+  if(won(g)){if(!hasAutoFinish(g))victory();return;}
   if(selected && same(selected,loc)){selected=null;note='';return render();}
   if(selected && commit(s=>move(s,selected,loc))) return;
   const hand=cardsAt(g,loc);
@@ -75,7 +75,7 @@ function slot(text,desc,loc) {
 }
 function render(g=game(),previousDown) {
   const board=$('board'),line=el('div','line');
-  $('win').hidden=!(game().mode==='klondike' && won(game()));
+  $('win').hidden=!(hasAutoFinish(game()) && won(game()));
   $('title').replaceChildren(gameIcon(g.mode),names[g.mode]);$('undo').disabled=!session().history.length;
   const root=document.documentElement;
   root.style.fontSize=['100%','120%','145%'][data.font];
@@ -185,7 +185,7 @@ function stopPlayback(){
   clearTimeout(playback.timer);playback.animation?.cancel();playback=null;render();
 }
 function saveAndRender(previousDown){
-  const boardAfterMove=game(), plan=klondikeFinish(boardAfterMove);
+  const boardAfterMove=game(), plan=foundationFinish(boardAfterMove);
   if(plan)session().game=plan.finished;
   persist();
   if(!plan){render(boardAfterMove,previousDown);return;}
@@ -201,8 +201,9 @@ function saveAndRender(previousDown){
     state.animation?.cancel();
     render(frame.board);
     const line=$('board').querySelector('.line');
-    const card=frame.src.zone==='waste'?line.children[1]:$('board').querySelectorAll('.column')[frame.src.i].lastElementChild;
-    const origin=card.getBoundingClientRect(),target=line.children[3+frame.suit].getBoundingClientRect();
+    const card=frame.src.zone==='col'?$('board').querySelectorAll('.column')[frame.src.i].lastElementChild
+      :line.children[frame.src.zone==='cell'?frame.src.i:1];
+    const origin=card.getBoundingClientRect(),target=line.children[line.children.length-4+frame.suit].getBoundingClientRect();
     card.style.zIndex='2';
     state.animation=card.animate([{transform:'none'},{transform:`translate(${target.left-origin.left}px,${target.top-origin.top}px)`}],{duration,fill:'forwards'});
     state.timer=setTimeout(fly,duration);
