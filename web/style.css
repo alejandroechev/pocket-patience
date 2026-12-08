@@ -18,7 +18,8 @@ main{flex:1}.score{padding:5px 16px 14px;color:#e3edde;font-size:.9rem}.scroll{o
 #board:not([data-print="0"]) .column button.card:not(:last-child){margin-bottom:calc(var(--card)*-1.44 + 2em + 2px)}
 .sheet-head{flex-wrap:wrap}
 .pile-grid{display:grid;grid-template-columns:repeat(5,var(--card));gap:var(--gap);justify-content:center}
-.regroup{grid-column:span 4;justify-self:start}
+#board[data-mode="montecarlo"] .line{display:flex;align-items:center;justify-content:center;gap:8px}
+.transfers{font-variant-numeric:tabular-nums;color:#f5d894}
 #board .pile-grid .card,#board .pile-grid .slot{height:calc(var(--card)*1.2)}
 #board[data-mode] .pile-grid button.card{flex-direction:row;align-items:center;justify-content:center;font-size:calc(var(--card)*.37*var(--face))}
 .pile-grid .pip{display:none}

@@ -6,7 +6,7 @@ const movesText = n => `${n} ${n===1?'movimiento':'movimientos'}`;
 const rules = {
   accordion:'Lee las pilas de izquierda a derecha y continúa en la fila siguiente. Toca una pila y luego la anterior o la tercera anterior. Puedes juntar las dos pilas si sus cartas superiores tienen el mismo valor o palo. Se mueve toda la pila y los huecos se cierran. Ganas al reunir las 52 cartas en una pila.',
   golf:'Toca la carta libre de una columna para ponerla en el descarte si su valor es uno mayor o menor. El palo no importa y el as conecta con el rey. Toca el mazo para cambiar la carta del descarte. Solo hay una vuelta. Vacía las siete columnas para ganar; pueden sobrar cartas en el mazo.',
-  montecarlo:'Retira parejas del mismo valor que se toquen por un lado o una esquina. Antes de reagrupar puedes hacer hasta dos traslados: toca una carta y luego cualquier hueco, aunque esté lejos. Retirar parejas no gasta traslados. Reagrupar junta las cartas en orden de lectura, rellena los huecos desde el mazo y te devuelve los dos traslados. Ganas al retirar toda la baraja.',
+  montecarlo:'Retira parejas del mismo valor que se toquen por un lado o una esquina. Antes de reagrupar puedes hacer hasta cinco traslados: toca una carta y luego cualquier hueco, aunque esté lejos. Retirar parejas no gasta traslados. Reagrupar junta las cartas en orden de lectura, rellena los huecos desde el mazo y te devuelve los cinco traslados. Ganas al retirar toda la baraja.',
   klondike:'Lleva las cartas a las cuatro bases, del as al rey y por palo. En las columnas, baja de valor alternando rojo y negro. Solo un rey puede iniciar una columna vacía. Toca el mazo para sacar una carta. Cuando se acabe, tócalo otra vez para dar la vuelta al descarte.',
   pyramid:'Retira las cartas libres por parejas que sumen 13. El as vale 1; la jota (J), 11; y la reina (Q), 12. El rey (K) se retira solo. Una carta queda libre cuando ya no tiene cartas encima. También puedes usar la carta superior del descarte. Puedes recorrer el mazo tres veces en total. Toca el mazo vacío para voltear el descarte sin barajarlo. Ganas al vaciar la pirámide.',
   spider:'Juegas con un solo palo. Ordena las cartas de mayor a menor: por ejemplo, pon un 7 sobre un 8. Puedes mover juntas las cartas consecutivas. Cada escalera completa del rey al as se retira sola. Completa ocho para ganar. Toca el mazo para repartir una carta en cada columna; ninguna puede estar vacía.',
@@ -105,8 +105,9 @@ function render(g=game(),previousDown) {
   board.style.setProperty('--card',cardSize);
   board.replaceChildren(line);
   if(g.mode==='montecarlo'){
-    const b=button(`Reagrupar · ${g.stock.length}`,`Reagrupar. Cartas en el mazo: ${g.stock.length}`,()=>commit(regroup),'regroup');
-    b.disabled=!canRegroup(g);line.append(b);
+    const b=button(`Reagrupar · ${g.stock.length}`,`Reagrupar. Cartas en el mazo: ${g.stock.length}`,regroupTable,'regroup');
+    const left=relocationsLeft(g),counter=el('span','transfers',`Traslados: ${left}`);
+    b.disabled=!canRegroup(g);line.append(b,counter);
   }else if(g.mode==='accordion'){
     line.remove();
   }else if(g.mode!=='freecell'){
@@ -164,6 +165,25 @@ function render(g=game(),previousDown) {
     });
   }
   $('message').textContent=saveOK?note:'No se pudo guardar la partida.';
+}
+function regroupTable(){
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const origins=new Map();
+  if(!reduce){
+    const slots=$('board').querySelector('.pile-grid').children;
+    game().piles.forEach(([card],i)=>{if(card!=null)origins.set(card,slots[i].getBoundingClientRect());});
+  }
+  if(!commit(regroup)||reduce)return;
+  const slots=$('board').querySelector('.pile-grid').children;
+  game().piles.forEach(([card],i)=>{
+    if(card==null)return;
+    const tile=slots[i],from=origins.get(card),to=tile.getBoundingClientRect();
+    if(!from){
+      tile.animate([{opacity:0},{opacity:1}],{duration:160,delay:260,fill:'backwards'});
+    }else if(from.left!==to.left || from.top!==to.top){
+      tile.animate([{transform:`translate(${from.left-to.left}px,${from.top-to.top}px)`},{transform:'none'}],{duration:320,easing:'ease-in-out'});
+    }
+  });
 }
 function dialog(title) {
   const content=$('content');content.replaceChildren(el('h2','',title));

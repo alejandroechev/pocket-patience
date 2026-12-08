@@ -26,13 +26,14 @@ test('Montecarlo removes neighbors but not row-wrap pairs, then compacts before 
   assert.ok(move(g,pile(0),pile(1)));assert.ok(move(g,pile(2),pile(3)));assert.ok(won(g));
   assert.equal(regroup(g),false);
 });
-test('Montecarlo allows two relocations between regroups independently of pair removals',()=>{
+test('Montecarlo allows five relocations between regroups independently of pair removals',()=>{
   let g=deal('montecarlo');
   g.piles=[[0],[13],[4],...Array.from({length:22},()=>[])];g.stock=[3,2,1];
   assert.ok(move(g,pile(2),pile(24)));assert.deepEqual(g.piles[24],[4]);
   assert.ok(move(g,pile(0),pile(1)));assert.equal(g.relocations,1);
   g=JSON.parse(JSON.stringify(g));
   assert.ok(move(g,pile(24),pile(0)));
+  for(const [src,dst] of [[0,20],[20,24],[24,0]])assert.ok(move(g,pile(src),pile(dst)));
   const before=JSON.stringify(g);assert.equal(move(g,pile(0),pile(20)),false);assert.equal(JSON.stringify(g),before);
   assert.ok(regroup(g));assert.ok(move(g,pile(0),pile(20)));assert.deepEqual(g.piles[20],[4]);
 });

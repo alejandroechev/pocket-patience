@@ -63,7 +63,7 @@ export function canRegroup(g){
   const gap=g.piles.findIndex(p=>!p.length);
   return gap>=0 && (g.stock.length>0 || g.piles.slice(gap+1).some(p=>p.length));
 }
-export const relocationsLeft=g=>2-(g.relocations??0);
+export const relocationsLeft=g=>5-(g.relocations??0);
 export function regroup(g){
   if(!canRegroup(g))return false;
   g.piles=g.piles.filter(p=>p.length);
