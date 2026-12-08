@@ -110,7 +110,7 @@ export function legal(g,src,dst) {
     const a=cards[0], b=g.piles[dst.i].at(-1);
     if(b==null)return g.mode==='montecarlo' && relocationsLeft(g)>0;
     if(g.mode==='accordion')return [1,3].includes(src.i-dst.i) && (rank(a)===rank(b)||suit(a)===suit(b));
-    return rank(a)===rank(b) && Math.abs(src.i%5-dst.i%5)<=1 && Math.abs(Math.floor(src.i/5)-Math.floor(dst.i/5))<=1;
+    return (rank(a)===rank(b) || suit(a)===suit(b)) && Math.abs(src.i%5-dst.i%5)<=1 && Math.abs(Math.floor(src.i/5)-Math.floor(dst.i/5))<=1;
   }
   if(g.mode==='golf')return src.zone==='col' && src.at===g.cols[src.i].length-1 && dst.zone==='waste'
     && [1,12].includes(Math.abs(rank(cards[0])-rank(g.waste.at(-1))));
