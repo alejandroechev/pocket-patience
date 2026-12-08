@@ -58,16 +58,26 @@ export function draw(g) {
   g.moves++;
   return true;
 }
-export function canRegroup(g){
-  if(g.mode!=='montecarlo')return false;
-  const gap=g.piles.findIndex(p=>!p.length);
-  return gap>=0 && (g.stock.length>0 || g.piles.slice(gap+1).some(p=>p.length));
+function packedPiles(g,direction){
+  if(g.mode!=='montecarlo' || !['left','up'].includes(direction))return null;
+  const packed=Array.from({length:25},()=>[]);
+  for(let lane=0;lane<5;lane++){
+    const index=n=>direction==='left'?lane*5+n:n*5+lane;
+    let dest=0;
+    for(let n=0;n<5;n++){
+      const p=g.piles[index(n)];
+      if(p.length)packed[index(dest++)]=p;
+    }
+  }
+  return packed.some((p,i)=>p[0]!==g.piles[i][0] || (!p.length && g.stock.length))?packed:null;
 }
-export const relocationsLeft=g=>5-(g.relocations??0);
-export function regroup(g){
-  if(!canRegroup(g))return false;
-  g.piles=g.piles.filter(p=>p.length);
-  while(g.piles.length<25)g.piles.push(g.stock.length?[g.stock.pop()]:[]);
+export const canRegroup=(g,direction)=>packedPiles(g,direction)!==null;
+export const relocationsLeft=g=>Math.max(0,1-(g.relocations??0));
+export function regroup(g,direction){
+  const packed=packedPiles(g,direction);
+  if(!packed)return false;
+  for(const p of packed)if(!p.length && g.stock.length)p.push(g.stock.pop());
+  g.piles=packed;
   g.relocations=0;
   g.moves++;
   return true;
