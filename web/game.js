@@ -63,10 +63,12 @@ export function canRegroup(g){
   const gap=g.piles.findIndex(p=>!p.length);
   return gap>=0 && (g.stock.length>0 || g.piles.slice(gap+1).some(p=>p.length));
 }
+export const relocationsLeft=g=>2-(g.relocations??0);
 export function regroup(g){
   if(!canRegroup(g))return false;
   g.piles=g.piles.filter(p=>p.length);
   while(g.piles.length<25)g.piles.push(g.stock.length?[g.stock.pop()]:[]);
+  g.relocations=0;
   g.moves++;
   return true;
 }
@@ -96,7 +98,7 @@ export function legal(g,src,dst) {
   if(g.piles){
     if(src.zone!=='pile' || dst.zone!=='pile')return false;
     const a=cards[0], b=g.piles[dst.i].at(-1);
-    if(b==null)return false;
+    if(b==null)return g.mode==='montecarlo' && relocationsLeft(g)>0;
     if(g.mode==='accordion')return [1,3].includes(src.i-dst.i) && (rank(a)===rank(b)||suit(a)===suit(b));
     return rank(a)===rank(b) && Math.abs(src.i%5-dst.i%5)<=1 && Math.abs(Math.floor(src.i/5)-Math.floor(dst.i/5))<=1;
   }
@@ -123,7 +125,9 @@ export function move(g,src,dst) {
   if(g.mode==='accordion'){
     g.piles[dst.i].push(...g.piles.splice(src.i,1)[0]);
   }else if(g.mode==='montecarlo'){
-    g.piles[src.i].pop();g.piles[dst.i].pop();
+    const target=g.piles[dst.i], card=g.piles[src.i].pop();
+    if(target.length)target.pop();
+    else {target.push(card);g.relocations=(g.relocations??0)+1;}
   }else if (g.mode === 'pyramid') {
     for (const loc of [src,dst]) {
       if (loc.zone==='row') g.rows[loc.i]=null;

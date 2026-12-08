@@ -26,6 +26,16 @@ test('Montecarlo removes neighbors but not row-wrap pairs, then compacts before 
   assert.ok(move(g,pile(0),pile(1)));assert.ok(move(g,pile(2),pile(3)));assert.ok(won(g));
   assert.equal(regroup(g),false);
 });
+test('Montecarlo allows two relocations between regroups independently of pair removals',()=>{
+  let g=deal('montecarlo');
+  g.piles=[[0],[13],[4],...Array.from({length:22},()=>[])];g.stock=[3,2,1];
+  assert.ok(move(g,pile(2),pile(24)));assert.deepEqual(g.piles[24],[4]);
+  assert.ok(move(g,pile(0),pile(1)));assert.equal(g.relocations,1);
+  g=JSON.parse(JSON.stringify(g));
+  assert.ok(move(g,pile(24),pile(0)));
+  const before=JSON.stringify(g);assert.equal(move(g,pile(0),pile(20)),false);assert.equal(JSON.stringify(g),before);
+  assert.ok(regroup(g));assert.ok(move(g,pile(0),pile(20)));assert.deepEqual(g.piles[20],[4]);
+});
 test('Klondike cleanup waits for the last reveal and legally collects even a reversed waste',()=>{
   const g=deal('klondike');
   g.cols=[[0,13],[],[],[],[],[],[]];g.down=[1,0,0,0,0,0,0];g.stock=[51];
