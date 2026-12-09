@@ -20,6 +20,9 @@ main{flex:1}.score{padding:5px 16px 14px;color:#e3edde;font-size:.9rem}.scroll{o
 .pile-grid{display:grid;grid-template-columns:repeat(5,var(--card));gap:var(--gap);justify-content:center}
 #board[data-mode="montecarlo"] .line{display:grid;grid-template-columns:auto;justify-content:center;gap:2px;text-align:center}
 .regroup-actions{display:flex;gap:8px;justify-content:center}
+.stock-preview{display:flex;align-items:center;justify-content:center;gap:.3em;min-height:1.75rem}
+.preview-card{padding:.1em .25em;border-radius:4px;background:#fffaf0;color:#172c29;font:bold 1.05rem/1.2 Georgia,serif}
+.preview-card.red{color:#ae2936}
 .transfers{font-variant-numeric:tabular-nums;color:#f5d894}
 #board .pile-grid .card,#board .pile-grid .slot{height:calc(var(--card)*1.2)}
 #board[data-mode] .pile-grid button.card{flex-direction:row;align-items:center;justify-content:center;font-size:calc(var(--card)*.37*var(--face))}

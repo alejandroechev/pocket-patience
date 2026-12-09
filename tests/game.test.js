@@ -26,13 +26,13 @@ test('Montecarlo removes neighbors but not row-wrap pairs, then compacts before 
   assert.ok(move(g,pile(0),pile(5)));assert.ok(move(g,pile(1),pile(2)));assert.ok(won(g));
   assert.equal(regroup(g,'up'),false);
 });
-test('Montecarlo accepts adjacent suit matches but not color alone or distant suits',()=>{
+test('Montecarlo accepts adjacent equal ranks but not suit alone or distant ranks',()=>{
   const g=deal('montecarlo');
   for(const [a,b] of [[0,1],[5,10],[13,19]]){
-    g.piles[a]=[13];g.piles[b]=[17];
+    g.piles[a]=[13];g.piles[b]=[26];
     assert.ok(move(g,pile(a),pile(b)));assert.deepEqual([g.piles[a],g.piles[b]],[[],[]]);
   }
-  g.piles[0]=[13];g.piles[1]=[27];g.piles[2]=[17];g.piles[4]=[18];g.piles[5]=[19];
+  g.piles[0]=[13];g.piles[1]=[17];g.piles[2]=[26];g.piles[4]=[18];g.piles[5]=[31];
   assert.equal(move(g,pile(0),pile(1)),false);
   assert.equal(move(g,pile(0),pile(2)),false);
   assert.equal(move(g,pile(4),pile(5)),false);

@@ -6,7 +6,7 @@ const movesText = n => `${n} ${n===1?'movimiento':'movimientos'}`;
 const rules = {
   accordion:'Lee las pilas de izquierda a derecha y continúa en la fila siguiente. Toca una pila y luego la anterior o la tercera anterior. Puedes juntar las dos pilas si sus cartas superiores tienen el mismo valor o palo. Se mueve toda la pila y los huecos se cierran. Ganas al reunir las 52 cartas en una pila.',
   golf:'Toca la carta libre de una columna para ponerla en el descarte si su valor es uno mayor o menor. El palo no importa y el as conecta con el rey. Toca el mazo para cambiar la carta del descarte. Solo hay una vuelta. Vacía las siete columnas para ganar; pueden sobrar cartas en el mazo.',
-  montecarlo:'Retira dos cartas que se toquen por un lado o una esquina y tengan el mismo valor o el mismo palo. Una vez por ronda puedes tocar una carta y trasladarla a cualquier hueco. Retirar parejas no gasta el traslado. Para reagrupar, elige Izquierda para juntar las cartas dentro de cada fila o Arriba para juntarlas dentro de cada columna. Después se rellenan los huecos desde el mazo en orden de lectura y recuperas el traslado. Ganas al retirar toda la baraja.',
+  montecarlo:'Retira dos cartas del mismo valor que se toquen por un lado o una esquina. Una vez por ronda puedes tocar una carta y trasladarla a cualquier hueco. Retirar parejas no gasta el traslado. Próximas 3 muestra las próximas cartas del mazo: la de la izquierda sale primero. Para reagrupar, elige Izquierda para juntar las cartas dentro de cada fila o Arriba para juntarlas dentro de cada columna. Después se rellenan los huecos desde el mazo en orden de lectura y recuperas el traslado. Ganas al retirar toda la baraja.',
   klondike:'Lleva las cartas a las cuatro bases, del as al rey y por palo. En las columnas, baja de valor alternando rojo y negro. Solo un rey puede iniciar una columna vacía. Toca el mazo para sacar una carta. Cuando se acabe, tócalo otra vez para dar la vuelta al descarte.',
   pyramid:'Retira las cartas libres por parejas que sumen 13. El as vale 1; la jota (J), 11; y la reina (Q), 12. El rey (K) se retira solo. Una carta queda libre cuando ya no tiene cartas encima. También puedes usar la carta superior del descarte. Puedes recorrer el mazo tres veces en total. Toca el mazo vacío para voltear el descarte sin barajarlo. Ganas al vaciar la pirámide.',
   spider:'Juegas con un solo palo. Ordena las cartas de mayor a menor: por ejemplo, pon un 7 sobre un 8. Puedes mover juntas las cartas consecutivas. Cada escalera completa del rey al as se retira sola. Completa ocho para ganar. Toca el mazo para repartir una carta en cada columna; ninguna puede estar vacía.',
@@ -94,7 +94,7 @@ function render(g=game(),previousDown) {
   const width=[`min(96px, calc((100cqw - ${12+count*4}px)/${count}))`,'76px','96px'][data.size];
   let cardSize=width;
   if(g.mode==='montecarlo'){
-    cardSize=`min(${width}, max(30px, calc((100cqh - 86px)/6)))`;
+    cardSize=`min(${width}, max(30px, calc((100cqh - 104px - 2.4rem)/6)))`;
   }else if(g.mode!=='spider' && !g.piles){
     const units=g.cols
       ? 2*1.44+Math.max(...g.cols.map((p,i)=>Math.max(0,p.length-g.down[i]-1)))*.68
@@ -111,6 +111,14 @@ function render(g=game(),previousDown) {
       b.disabled=!canRegroup(g,dir);controls.append(b);
     }
     line.append(el('span','transfers',`Reagrupar · Mazo: ${g.stock.length} · Traslados: ${relocationsLeft(g)}`),controls);
+    const preview=el('div','stock-preview');
+    preview.append(el('span','','Próximas 3:'));
+    for(const c of g.stock.slice(-3).reverse()){
+      const tile=el('span','preview-card'+(red(c)?' red':''),ranks[rank(c)-1]+suits[suit(c)]);
+      tile.setAttribute('role','img');tile.setAttribute('aria-label',label(c));preview.append(tile);
+    }
+    if(!g.stock.length)preview.append('Mazo vacío');
+    line.append(preview);
   }else if(g.mode==='accordion'){
     line.remove();
   }else if(g.mode!=='freecell'){
