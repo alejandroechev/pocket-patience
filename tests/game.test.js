@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {deal,draw,move,legal,options,exposed,won,foundationFinish,regroup} from '../web/game.js';
+import {deal,draw,move,legal,options,exposed,won,foundationFinish,regroup,swapAccordion} from '../web/game.js';
 const col=(i,at=0)=>({zone:'col',i,at}), home=i=>({zone:'home',i}), row=i=>({zone:'row',i}), waste={zone:'waste'};
 const pile=i=>({zone:'pile',i});
 test('Accordion moves an entire pile one or three places left and closes the gap',()=>{
@@ -16,6 +16,21 @@ test('Golf plays exposed consecutive ranks including king/ace; clearing columns 
   g.cols=[[0,12]];g.waste=[13];assert.equal(move(g,col(0),waste),false);
   assert.ok(move(g,col(0,1),waste));assert.ok(move(g,col(0),waste));assert.ok(won(g));
   g.stock=[];assert.equal(draw(g),false);
+});
+test('Golf replays just its stock once in original order, retaining the played tableau cards',()=>{
+  const g=deal('golf'),stock=g.stock.slice(), starter=g.waste[0];
+  const played=g.cols[0].pop();g.waste.push(played);
+  while(g.stock.length)assert.ok(draw(g));
+  assert.ok(draw(g));assert.deepEqual(g.stock,stock);assert.deepEqual(g.waste,[starter,played]);
+  while(g.stock.length)assert.ok(draw(g));
+  assert.equal(draw(g),false);assert.equal(new Set([...g.cols.flat(),...g.waste]).size,52);
+});
+test('Accordion exchanges only exposed cards, up to three times across the deal',()=>{
+  const g=deal('accordion');g.piles=[[3,0],[1],[2,4]];
+  assert.equal(swapAccordion(g,0,0),false);
+  assert.ok(swapAccordion(g,0,2));assert.deepEqual(g.piles,[[3,4],[1],[2,0]]);
+  assert.ok(swapAccordion(g,1,2));assert.ok(swapAccordion(g,0,1));
+  const saved=JSON.parse(JSON.stringify(g));assert.equal(swapAccordion(saved,0,2),false);assert.deepEqual(saved,g);
 });
 test('Montecarlo removes neighbors but not row-wrap pairs, then compacts before refilling',()=>{
   const g=deal('montecarlo');assert.equal(g.piles.length,25);assert.equal(g.stock.length,27);

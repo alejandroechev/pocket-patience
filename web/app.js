@@ -1,12 +1,12 @@
-import {deal,draw,canRecycle,canRegroup,regroup,relocationsLeft,move,cardsAt,exposed,won,rank,suit,suits,suitNames,ranks,red,label,hasAutoFinish,foundationFinish} from './game.js';
+import {deal,draw,canRecycle,canRegroup,regroup,relocationsLeft,swapsLeft,swapAccordion,move,cardsAt,exposed,won,rank,suit,suits,suitNames,ranks,red,label,hasAutoFinish,foundationFinish} from './game.js';
 
 const $ = id => document.getElementById(id);
 const names = {klondike:'Klondike',pyramid:'Pirámide',spider:'Spider',freecell:'FreeCell',accordion:'Acordeón',golf:'Golf',montecarlo:'Montecarlo'};
 const movesText = n => `${n} ${n===1?'movimiento':'movimientos'}`;
 const rules = {
-  accordion:'Lee las pilas de izquierda a derecha y continúa en la fila siguiente. Toca una pila y luego la anterior o la tercera anterior. Puedes juntar las dos pilas si sus cartas superiores tienen el mismo valor o palo. Se mueve toda la pila y los huecos se cierran. Ganas al reunir las 52 cartas en una pila.',
-  golf:'Toca la carta libre de una columna para ponerla en el descarte si su valor es uno mayor o menor. El palo no importa y el as conecta con el rey. Toca el mazo para cambiar la carta del descarte. Solo hay una vuelta. Vacía las siete columnas para ganar; pueden sobrar cartas en el mazo.',
-  montecarlo:'Retira dos cartas del mismo valor que se toquen por un lado o una esquina. Una vez por ronda puedes tocar una carta y trasladarla a cualquier hueco. Retirar parejas no gasta el traslado. Próximas 3 muestra las próximas cartas del mazo: la de la izquierda sale primero. Para reagrupar, elige Izquierda para juntar las cartas dentro de cada fila o Arriba para juntarlas dentro de cada columna. Después se rellenan los huecos desde el mazo en orden de lectura y recuperas el traslado. Ganas al retirar toda la baraja.',
+  accordion:'Lee las pilas de izquierda a derecha y continúa en la fila siguiente. Toca una pila y luego la anterior o la tercera anterior. Puedes juntar las dos pilas si sus cartas superiores tienen el mismo valor o palo. Se mueve toda la pila y los huecos se cierran. Hasta tres veces por partida puedes pulsar Intercambiar y tocar dos pilas cualesquiera para cambiar solo sus cartas superiores. Ganas al reunir las 52 cartas en una pila.',
+  golf:'Toca la carta libre de una columna para ponerla en el descarte si su valor es uno mayor o menor. El palo no importa y el as conecta con el rey. Toca el mazo para cambiar la carta del descarte. Hay dos vueltas al mazo: cuando termine la primera, toca ↻ para recorrerlo otra vez sin barajar. Vacía las siete columnas para ganar; pueden sobrar cartas en el mazo.',
+  montecarlo:'Retira dos cartas del mismo valor que se toquen por un lado o una esquina. Una vez por ronda puedes tocar una carta y trasladarla a cualquier hueco. Retirar parejas no gasta el traslado. Para reagrupar, elige Izquierda para juntar las cartas dentro de cada fila o Arriba para juntarlas dentro de cada columna. Después se rellenan los huecos desde el mazo en orden de lectura y recuperas el traslado. Ganas al retirar toda la baraja.',
   klondike:'Lleva las cartas a las cuatro bases, del as al rey y por palo. En las columnas, baja de valor alternando rojo y negro. Solo un rey puede iniciar una columna vacía. Toca el mazo para sacar una carta. Cuando se acabe, tócalo otra vez para dar la vuelta al descarte.',
   pyramid:'Retira las cartas libres por parejas que sumen 13. El as vale 1; la jota (J), 11; y la reina (Q), 12. El rey (K) se retira solo. Una carta queda libre cuando ya no tiene cartas encima. También puedes usar la carta superior del descarte. Puedes recorrer el mazo tres veces en total. Toca el mazo vacío para voltear el descarte sin barajarlo. Ganas al vaciar la pirámide.',
   spider:'Juegas con un solo palo. Ordena las cartas de mayor a menor: por ejemplo, pon un 7 sobre un 8. Puedes mover juntas las cartas consecutivas. Cada escalera completa del rey al as se retira sola. Completa ocho para ganar. Toca el mazo para repartir una carta en cada columna; ninguna puede estar vacía.',
@@ -20,7 +20,7 @@ if (!data || !names[data.mode] || !data.games?.[data.mode]?.game) {
 }
 data.print ??= data.font;
 const session=()=>data.games[data.mode], game=()=>session().game;
-let selected=null, note='', saveOK=true;
+let selected=null, swapping=false, note='', saveOK=true;
 function persist() {
   try {localStorage.setItem(key,JSON.stringify(data)); saveOK=true;} catch {saveOK=false;}
 }
@@ -30,7 +30,7 @@ function commit(action) {
   if (!action(s.game)) return false;
   s.history.push(before);
   if(s.history.length>40) s.history.shift();
-  selected=null; note=''; saveAndRender(previousDown);
+  selected=null; swapping=false; note=''; saveAndRender(previousDown);
   if(!hasAutoFinish(s.game) && won(s.game)) victory();
   return true;
 }
@@ -46,6 +46,7 @@ function tap(loc) {
     return;
   }
   if(selected && same(selected,loc)){selected=null;note='';return render();}
+  if(swapping && selected){commit(s=>swapAccordion(s,selected.i,loc.i));return;}
   if(selected && commit(s=>move(s,selected,loc))) return;
   const hand=cardsAt(g,loc);
   if(!hand.length || (g.mode==='freecell' && loc.zone==='home')){note='No puedes mover esa carta.';return render();}
@@ -94,7 +95,7 @@ function render(g=game(),previousDown) {
   const width=[`min(96px, calc((100cqw - ${12+count*4}px)/${count}))`,'76px','96px'][data.size];
   let cardSize=width;
   if(g.mode==='montecarlo'){
-    cardSize=`min(${width}, max(30px, calc((100cqh - 104px - 2.4rem)/6)))`;
+    cardSize=`min(${width}, max(30px, calc((100cqh - 104px)/6)))`;
   }else if(g.mode!=='spider' && !g.piles){
     const units=g.cols
       ? 2*1.44+Math.max(...g.cols.map((p,i)=>Math.max(0,p.length-g.down[i]-1)))*.68
@@ -111,21 +112,16 @@ function render(g=game(),previousDown) {
       b.disabled=!canRegroup(g,dir);controls.append(b);
     }
     line.append(el('span','transfers',`Reagrupar · Mazo: ${g.stock.length} · Traslados: ${relocationsLeft(g)}`),controls);
-    const preview=el('div','stock-preview');
-    preview.append(el('span','','Próximas 3:'));
-    for(const c of g.stock.slice(-3).reverse()){
-      const tile=el('span','preview-card'+(red(c)?' red':''),ranks[rank(c)-1]+suits[suit(c)]);
-      tile.setAttribute('role','img');tile.setAttribute('aria-label',label(c));preview.append(tile);
-    }
-    if(!g.stock.length)preview.append('Mazo vacío');
-    line.append(preview);
   }else if(g.mode==='accordion'){
-    line.remove();
+    const text=`${swapping?'Cancelar intercambio':'Intercambiar'} · ${swapsLeft(g)}`;
+    const b=button(text,text,()=>{swapping=!swapping;selected=null;note='';render();});
+    b.setAttribute('aria-pressed',String(swapping));b.disabled=!swapsLeft(g)||won(g);line.append(b);
   }else if(g.mode!=='freecell'){
     const spider=g.mode==='spider', n=spider?g.stock.length/10:g.stock.length;
     const recycle=canRecycle(g), pass=g.pass??1;
     const desc=n?(spider?`Repartir una fila. Filas restantes: ${n}`:`Sacar una carta. Quedan ${n}`):recycle?'Voltear el descarte':'Mazo vacío';
-    const stockButton=button(n?`▤ ${n}`:recycle?'↻':'—',desc+(g.mode==='pyramid'?`. Vuelta ${recycle?pass+1:pass} de 3`:''),stock,n?'card stock':'slot');
+    const passes=g.mode==='pyramid'?3:g.mode==='golf'?2:0;
+    const stockButton=button(n?`▤ ${n}`:recycle?'↻':'—',desc+(passes?`. Vuelta ${recycle?pass+1:pass} de ${passes}`:''),stock,n?'card stock':'slot');
     stockButton.disabled=won(g)||(!n && !recycle);
     line.append(stockButton);
     if(!spider){
@@ -202,7 +198,7 @@ function dialog(title) {
 }
 function switchTo(mode,fresh=false) {
   if(fresh || !data.games[mode])data.games[mode]={game:deal(mode),history:[]};
-  data.mode=mode;selected=null;note='';$('sheet').close();saveAndRender();
+  data.mode=mode;selected=null;swapping=false;note='';$('sheet').close();saveAndRender();
   document.querySelector('.scroll').scrollTo(0,0);
 }
 function library() {
@@ -238,7 +234,7 @@ function sizes() {
 $('games').onclick=library;$('settings').onclick=sizes;$('close').onclick=()=>$('sheet').close();
 $('new-game').onclick=newGame;
 $('help').onclick=()=>dialog(`Cómo jugar a ${names[data.mode]}`).append(el('p','',rules[data.mode]),el('p','','Toca Deshacer para volver atrás. Cada juego conserva su partida aunque cierres la aplicación.'));
-$('undo').onclick=()=>{const s=session();if(!s.history.length)return;s.game=JSON.parse(s.history.pop());selected=null;note='Se deshizo el último movimiento.';persist();render();};
+$('undo').onclick=()=>{const s=session();if(!s.history.length)return;s.game=JSON.parse(s.history.pop());selected=null;swapping=false;note='Se deshizo el último movimiento.';persist();render();};
 let playback=null;
 function stopPlayback(){
   if(!playback)return;

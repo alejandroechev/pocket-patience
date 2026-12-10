@@ -19,6 +19,7 @@ export function deal(mode, random = Math.random) {
     g.cols=Array.from({length:7},()=>deck.splice(0,5));
     g.down=g.cols.map(()=>0);
     g.waste.push(deck.pop());
+    g.golfStock=deck.slice();
   }
   else if(mode==='spider' || mode==='freecell') {
     const spider=mode==='spider';
@@ -41,6 +42,7 @@ function settleSpider(g,i) {
   }
 }
 export function canRecycle(g) {
+  if(g.mode==='golf')return !g.stock.length && g.waste.length>1 && (g.pass??1)===1 && !won(g);
   return !g.stock.length && g.waste.length>0 &&
     (g.mode==='klondike' || (g.mode==='pyramid' && (g.pass??1)<3));
 }
@@ -51,8 +53,17 @@ export function draw(g) {
     g.cols.forEach((p,i)=>{p.push(g.stock.pop());settleSpider(g,i);});
   } else if (g.stock.length) g.waste.push(g.stock.pop());
   else if(canRecycle(g)){
-    g.stock=g.waste.splice(0).reverse();
-    if(g.mode==='pyramid')g.pass=(g.pass??1)+1;
+    if(g.mode==='golf'){
+      // Older saves did not distinguish stock draws from tableau plays.
+      g.stock=g.golfStock??g.waste.slice(1).reverse();
+      const recycled=new Set(g.stock);
+      g.waste=g.waste.filter(c=>!recycled.has(c));
+      delete g.golfStock;
+      g.pass=2;
+    }else{
+      g.stock=g.waste.splice(0).reverse();
+      if(g.mode==='pyramid')g.pass=(g.pass??1)+1;
+    }
   }
   else return false;
   g.moves++;
@@ -73,6 +84,13 @@ function packedPiles(g,direction){
 }
 export const canRegroup=(g,direction)=>packedPiles(g,direction)!==null;
 export const relocationsLeft=g=>Math.max(0,1-(g.relocations??0));
+export const swapsLeft=g=>3-(g.swaps??0);
+export function swapAccordion(g,i,j){
+  if(g.mode!=='accordion'||i===j||!g.piles[i]?.length||!g.piles[j]?.length||swapsLeft(g)<=0)return false;
+  const a=g.piles[i],b=g.piles[j],x=a.length-1,y=b.length-1;
+  [a[x],b[y]]=[b[y],a[x]];
+  g.swaps=(g.swaps??0)+1;g.moves++;return true;
+}
 export function regroup(g,direction){
   const packed=packedPiles(g,direction);
   if(!packed)return false;
