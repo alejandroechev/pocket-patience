@@ -55,22 +55,23 @@ test('Montecarlo accepts adjacent equal ranks but not suit alone or distant rank
   assert.equal(move(g,pile(0),pile(2)),false);
   assert.equal(move(g,pile(4),pile(5)),false);
 });
-test('Montecarlo allows one relocation between regroups independently of pair removals',()=>{
+test('Montecarlo permits three consecutive relocations but never replenishes them on regroup',()=>{
   let g=deal('montecarlo');
   g.piles=[[0],[13],[4],...Array.from({length:22},()=>[])];g.stock=[3,2,1];
   assert.ok(move(g,pile(2),pile(24)));assert.deepEqual(g.piles[24],[4]);
   assert.ok(move(g,pile(0),pile(1)));assert.equal(g.relocations,1);
+  assert.ok(move(g,pile(24),pile(12)));assert.ok(move(g,pile(12),pile(24)));
   g=JSON.parse(JSON.stringify(g));
   const before=JSON.stringify(g);assert.equal(move(g,pile(24),pile(20)),false);assert.equal(JSON.stringify(g),before);
-  assert.ok(regroup(g,'left'));assert.ok(move(g,pile(20),pile(24)));assert.deepEqual(g.piles[24],[4]);
+  assert.ok(regroup(g,'left'));assert.equal(move(g,pile(20),pile(24)),false);
 });
 test('Montecarlo packs upward independently, preserves order and rejects a no-op direction',()=>{
   const g=deal('montecarlo');g.stock=[];g.piles=Array.from({length:25},()=>[]);
   for(const [i,c] of [[5,0],[6,13],[15,26],[20,39]])g.piles[i]=[c];
-  g.relocations=4;assert.equal(regroup(g,'left'),false);assert.equal(g.relocations,4);
+  g.relocations=2;assert.equal(regroup(g,'left'),false);assert.equal(g.relocations,2);
   assert.ok(regroup(g,'up'));assert.deepEqual(g.piles.flat(),[0,13,26,39]);
   assert.deepEqual([0,1,5,10].map(i=>g.piles[i]),[[0],[13],[26],[39]]);
-  assert.equal(g.relocations,0);assert.equal(regroup(g,'up'),false);
+  assert.equal(g.relocations,2);assert.equal(regroup(g,'up'),false);
 });
 test('Klondike cleanup waits for the last reveal and legally collects even a reversed waste',()=>{
   const g=deal('klondike');

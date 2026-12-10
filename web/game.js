@@ -72,7 +72,7 @@ function packedPiles(g,direction){
   return packed.some((p,i)=>p[0]!==g.piles[i][0] || (!p.length && g.stock.length))?packed:null;
 }
 export const canRegroup=(g,direction)=>packedPiles(g,direction)!==null;
-export const relocationsLeft=g=>Math.max(0,1-(g.relocations??0));
+export const relocationsLeft=g=>Math.max(0,3-(g.relocations??0));
 export const swapsLeft=g=>3-(g.swaps??0);
 export function swapAccordion(g,i,j){
   if(g.mode!=='accordion'||i===j||!g.piles[i]?.length||!g.piles[j]?.length||swapsLeft(g)<=0)return false;
@@ -85,7 +85,6 @@ export function regroup(g,direction){
   if(!packed)return false;
   for(const p of packed)if(!p.length && g.stock.length)p.push(g.stock.pop());
   g.piles=packed;
-  g.relocations=0;
   g.moves++;
   return true;
 }
