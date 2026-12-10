@@ -17,13 +17,16 @@ test('Golf plays exposed consecutive ranks including king/ace; clearing columns 
   assert.ok(move(g,col(0,1),waste));assert.ok(move(g,col(0),waste));assert.ok(won(g));
   g.stock=[];assert.equal(draw(g),false);
 });
-test('Golf replays just its stock once in original order, retaining the played tableau cards',()=>{
-  const g=deal('golf'),stock=g.stock.slice(), starter=g.waste[0];
-  const played=g.cols[0].pop();g.waste.push(played);
+test('Golf cannot recycle its waste, including in an older saved deal',()=>{
+  const g=deal('golf');g.golfStock=g.stock.slice();
   while(g.stock.length)assert.ok(draw(g));
-  assert.ok(draw(g));assert.deepEqual(g.stock,stock);assert.deepEqual(g.waste,[starter,played]);
-  while(g.stock.length)assert.ok(draw(g));
-  assert.equal(draw(g),false);assert.equal(new Set([...g.cols.flat(),...g.waste]).size,52);
+  const before=JSON.stringify(g);assert.equal(draw(g),false);assert.equal(JSON.stringify(g),before);
+});
+test('Golf can move just one exposed card to an empty lane without changing the waste',()=>{
+  const g=deal('golf');g.cols=[[4,16],[],[11]];g.waste=[8];
+  assert.equal(move(g,col(0),col(1)),false);assert.equal(move(g,col(0,1),col(2)),false);
+  assert.equal(move(g,waste,col(1)),false);assert.ok(move(g,col(0,1),col(1)));
+  assert.deepEqual(g.cols,[[4],[16],[11]]);assert.deepEqual(g.waste,[8]);assert.equal(g.moves,1);
 });
 test('Accordion exchanges only exposed cards, up to three times across the deal',()=>{
   const g=deal('accordion');g.piles=[[3,0],[1],[2,4]];
