@@ -16,7 +16,7 @@ const key='pocket-patience-v1';
 let data;
 try { data=JSON.parse(localStorage.getItem(key)); } catch {}
 if (!data || !names[data.mode] || !data.games?.[data.mode]?.game) {
-  data={mode:'klondike',games:{klondike:{game:deal('klondike'),history:[]}},size:0,font:1,print:2};
+  data={mode:'klondike',games:{klondike:{game:deal('klondike'),history:[]}},size:0,font:0,print:0};
 }
 data.print ??= data.font;
 const session=()=>data.games[data.mode], game=()=>session().game;
@@ -231,11 +231,19 @@ function victory(){
 }
 function sizes() {
   const c=dialog('Ajustes de pantalla');
+  c.append(button('Restablecer tamaños','Restablecer tamaños',()=>{
+    data.print=0;data.font=0;data.size=0;persist();render();sizes();
+  },'choice'));
   c.append(el('p','','La letra grande resalta el valor y el palo sin ensanchar las cartas. Para verlas más grandes, gira el teléfono o amplía la mesa.'));
   for(const [k,title,choices] of [['print','Letra de las cartas',['Normal','Grande','Muy grande']],['font','Texto de los menús',['Normal','Grande','Muy grande']],['size','Ampliar mesa',['Ver todas las columnas','Grande · deslizar','Muy grande · deslizar']]]){
-    const l=el('label','',title),s=el('select');
-    choices.forEach((v,i)=>{const o=el('option','',v);o.value=String(i);s.append(o);});
-    s.value=String(data[k]);s.onchange=()=>{data[k]=Number(s.value);persist();render();};l.append(s);c.append(l);
+    const group=el('fieldset','sizes');group.append(el('legend','',title));
+    choices.forEach((v,i)=>{
+      const l=el('label'),input=el('input');
+      input.type='radio';input.name=k;input.value=String(i);input.checked=data[k]===i;
+      input.onchange=()=>{data[k]=i;persist();render();};
+      l.append(input,v);group.append(l);
+    });
+    c.append(group);
   }
 }
 $('games').onclick=library;$('settings').onclick=sizes;$('close').onclick=()=>$('sheet').close();
